@@ -43,10 +43,13 @@ The bot keeps a small SQLite database with three tables: the nuggets and their r
 The project uses [uv](https://docs.astral.sh/uv/) and Python 3.14.
 
 ```sh
-uv sync          # install Python 3.14 if needed, and the dependencies
-uv run pytest    # run the tests (they don't connect to Discord)
-uv run main.py   # run the bot and its API (needs a .env file)
+uv sync                          # install Python 3.14 if needed, and the dependencies
+uv run pytest                    # run the tests (they don't connect to Discord)
+uv run main.py                   # run the bot and its API (needs a .env file)
+uv run main.py --profile dev     # run with .env.dev and its own database, bot-dev.db
 ```
+
+[Develop](docs/Develop.md) sets up the dev profile: the bot with its own settings and its own database, so you can try changes and test data without touching the real database.
 
 These documents describe the design:
 

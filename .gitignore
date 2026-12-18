@@ -25,3 +25,5 @@ wheels/
 
 # Editor and OS files
 .DS_Store
+
+creds.md

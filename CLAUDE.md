@@ -10,7 +10,7 @@ This is a Discord bot that serves nuggets of knowledge, one knowledge channel at
 - `docs/Architecture.md`: the hexagonal design with CQRS that you must follow.
 - `docs/Technology.md`: the stack (Python, discord.py, FastAPI, uvicorn, httpx, SQLAlchemy, aiosqlite, SQLite, python-dotenv, pytest).
 - `docs/API.md`: the REST API, its authentication and errors.
-- `docs/Documents.md`: the user docs required. They are written: `README.md` (at the root), `docs/Configure.md` (Discord setup, permissions, `.env`), `docs/Install.md` (run locally), `docs/Deploy.md` (systemd and nginx on Ubuntu 20.04.6) and `docs/API.md`. Keep them in step when behaviour, settings, routes or permissions change. The invite link in Configure.md encodes the permissions as the integer 1024 (View Channels) with the scopes `bot applications.commands`.
+- `docs/Documents.md`: the user docs required. They are written: `README.md` (at the root), `docs/Configure.md` (Discord setup, permissions, `.env`), `docs/Install.md` (run locally), `docs/Deploy.md` (systemd and nginx on Ubuntu 20.04.6), `docs/API.md` and `docs/Develop.md` (the dev profile: `.env.dev`, `bot-dev.db`, seeding, debugging, an optional test bot). Keep them in step when behaviour, settings, routes or permissions change. The invite link in Configure.md encodes the permissions as the integer 1024 (View Channels) with the scopes `bot applications.commands`.
 
 ## Commands
 
@@ -19,6 +19,7 @@ The project is managed with **uv**. Python 3.14 is pinned in `.python-version`, 
 ```sh
 uv sync                                    # create .venv and install dependencies
 uv run main.py                             # run the bot and the API (needs a .env file; see .env.example)
+uv run main.py --profile dev               # run with .env.dev and bot-dev.db (copied from .env.example; docs/Develop.md)
 uv run pytest                              # run all tests
 uv run pytest tests/test_learning.py       # run one test file
 uv run pytest -k "never_shown"             # run tests whose names match
@@ -49,10 +50,13 @@ bot/adapters/driving/api/         app.py (create_app, routes), auth.py (DiscordA
 bot/adapters/driven/discord/      chat_platform.py (ChatPlatform)
 bot/adapters/driven/sqlalchemy/   WRITE side: database.py (engine, create_all), models.py (THE schema), one module per port
 bot/adapters/driven/sqlite/       READ side: nugget_reader.py (plain SQL over aiosqlite, PRAGMA query_only)
-main.py                           composition root: reads .env, build_use_cases() wires both containers, runs client + API
+main.py                           composition root: reads .env or .env.<profile> (read_env, load_settings, check_separate),
+                                  build_use_cases() wires both containers, runs client + API
 scripts/seed_nuggets.py           operator tool (its own composition root): adds scripts/nuggets.json as approved nuggets
                                   through the write-side repository; skips titles a channel already has; looks up each
-                                  channel's guild and the bot's user ID (recorded as submitter and approver) in Discord
+                                  channel's guild and the bot's user ID (recorded as submitter and approver) in Discord;
+                                  --profile like main.py; --channel LABEL=ID moves a label to another channel and keeps
+                                  only the labels named (for other channels, such as a test server's)
 tests/                            fakes.py + conftest.py (FakeChatPlatform, FakeStore behind all four storage ports);
                                   use case tests; real-database tests for each side; test_round_trip.py; test_api.py
                                   (TestClient); test_discord_auth.py (httpx.MockTransport); test_architecture.py
@@ -114,6 +118,8 @@ Discord IDs are BIGINT. Every time is UTC from the database's `CURRENT_TIMESTAMP
 
 ## Configuration and deployment
 
-- Settings come from `.env` (ignored by git): `DISCORD_TOKEN`, `KNOWLEDGE_CHANNEL_IDS` (comma-separated; `main.parse_channel_ids`), and optionally `DATABASE_PATH` (default `bot.db`), `API_HOST` (default `127.0.0.1`) and `API_PORT` (default 8000; `main.parse_port`). `.env.example` documents them.
+- Settings come from `.env` (ignored by git): `DISCORD_TOKEN`, `KNOWLEDGE_CHANNEL_IDS` (comma-separated; `main.parse_channel_ids`), and optionally `DATABASE_PATH` (default `bot.db`), `API_HOST` (default `127.0.0.1`) and `API_PORT` (default 8000; `main.parse_port`). `.env.example` documents them. Environment variables win over the file. `.env` is read from the project folder (beside `main.py`); `DATABASE_PATH` is relative to the working directory.
+- **Profiles** (the dev environment): `--profile NAME` (main.py and the seed script) reads only `.env.NAME`, never `.env`, and defaults the database to `bot-NAME.db`. There is no separate template: `.env.dev` is copied from `.env.example`. By the user's choice, a profile may use the same `DISCORD_TOKEN` and channels as `.env`; `check_separate` refuses only a profile whose resolved database path equals `.env`'s (main.py and the seed script). With a shared token, only one copy may be online at a time (both would answer every member); Develop.md says so and offers an optional test bot (own application, test server, `API_PORT=8001`) for running both. `load_settings` takes `environ` and `directory` so tests don't touch `os.environ`; nothing calls `load_dotenv`.
+- **Debugging uses `.env.dev`, by the user's choice.** VS Code's Python debugger injects an env file into the process (`${workspaceFolder}/.env` by default), and environment variables win over the settings file, so every configuration in `.vscode/launch.json` sets `"envFile": "${workspaceFolder}/.env.dev"` (the bot also gets `--profile dev`), and `.vscode/settings.json` sets `python.envFile` to `.env.dev` and `python.terminal.useEnvFile` to false. There is no launch configuration for the real `.env`; run it with `uv run main.py`. `tests/test_dev_environment.py` checks this.
 - API callers send Discord tokens, so the API must only be exposed through HTTPS: Deploy.md puts nginx with certbot in front of `127.0.0.1:8000`.
 - The deployment target is **Ubuntu 20.04.6 LTS**. Its system Python is 3.8, so Deploy.md provisions Python 3.14 through uv (`uv python install`), not apt.

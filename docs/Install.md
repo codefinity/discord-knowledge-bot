@@ -90,17 +90,19 @@ The bot creates its database, `bot.db`, in the project folder, unless `DATABASE_
 
 To stop the bot, press **Ctrl+C**. This stops the API too.
 
-Run only one copy of the bot with the same token. Two copies would both answer every member. So stop the copy on your computer before you start one on a server.
+Run only one copy of the bot with the same token. Two copies would both answer every member. So stop the copy on your computer before you start one on a server. To try changes without touching the real database, use the dev profile, as in [Develop](Develop.md).
 
 ### Run it from VS Code
 
-You can also run the bot in VS Code's debugger, to stop at breakpoints:
+You can also run the bot in VS Code's debugger, to stop at breakpoints. The debugger always uses the dev profile: the settings in `.env.dev` and the database `bot-dev.db`, never `.env` and `bot.db`. So first create `.env.dev`, as in [Develop](Develop.md#1-create-the-envdev-file).
 
 1. Install the **Python** extension (it adds the Python Debugger).
 2. Run `uv sync` once, so that the `.venv` folder exists.
-3. Open **Run and Debug** (Ctrl+Shift+D), choose **Run bot**, and press **F5**.
+3. Open **Run and Debug** (Ctrl+Shift+D), choose **Run bot (dev)**, and press **F5**.
 
-The bot runs with the Python in `.venv`, in the project folder, so it reads the same `.env` file as `uv run main.py`. To stop it, press **Shift+F5**. **Run tests** runs pytest in the debugger the same way.
+The bot runs with the Python in `.venv`, in the project folder, as `uv run main.py --profile dev` would. To stop it, press **Shift+F5**. **Run tests** runs pytest in the debugger the same way. To run the real bot, with `.env`, use `uv run main.py` in a terminal.
+
+VS Code's Python debugger puts the variables of an env file into the program's environment, and environment variables win over the bot's settings file. By default that file is `.env`, so the project's `.vscode/launch.json` and `.vscode/settings.json` name `.env.dev` instead (`envFile` and `python.envFile`). Keep them that way, or the debugger would give the dev profile the values in `.env`.
 
 ## Run the tests
 

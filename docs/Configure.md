@@ -39,7 +39,7 @@ Members get the welcome card only if they accept direct messages from server mem
 
 ## 4. Fill in the .env file
 
-The bot reads its settings from a file named `.env` in the folder it is started from. In the bot's folder, copy `.env.example` to `.env` and fill in the values:
+The bot reads its settings from a file named `.env` in the bot's folder, beside `main.py`. Copy `.env.example` to `.env` and fill in the values:
 
 | Setting | Required | What it is |
 |---|---|---|
@@ -61,6 +61,7 @@ DATABASE_PATH=/opt/knowledgebot/bot.db
 - API callers send their Discord tokens, so don't expose the API to a network without HTTPS. Keep `API_HOST=127.0.0.1` and put a reverse proxy with HTTPS in front of it, as in [Deploy](Deploy.md#7-put-the-api-behind-https).
 - If a setting is also set as an environment variable, the environment variable wins over `.env`.
 - Restart the bot after you change `.env`.
+- To try changes with settings and a database of their own, in `.env.dev`, see [Develop](Develop.md).
 
 ## 5. Allow API tokens
 
@@ -72,7 +73,7 @@ When the bot starts, it checks the settings and stops if one is wrong:
 
 | Message | What to do |
 |---|---|
-| `DISCORD_TOKEN is not set. Add the bot's token to the .env file.` | Add the token. Check that the file is named `.env` and is in the folder you start the bot from. |
+| `DISCORD_TOKEN is not set. Add the bot's token to the .env file.` | Add the token. Check that the file is named `.env` and is in the bot's folder, beside `main.py`. |
 | `KNOWLEDGE_CHANNEL_IDS must list the numeric IDs of the knowledge text channels, separated by commas.` | Paste the channel IDs only: digits, separated by commas, with no quotes. |
 | `API_PORT must be a port number from 1 to 65535, or empty.` | Fix or remove `API_PORT`. |
 | `Discord refused the token in DISCORD_TOKEN. ...` | The token is wrong, or it was reset. Copy a new one from the **Bot** page. |

@@ -5,16 +5,20 @@ decides which adapters the core uses. The Discord client and the API run in
 one process, on one event loop, and share the same use cases.
 """
 
+import argparse
 import asyncio
 import logging
 import os
+import re
+from collections import ChainMap
+from collections.abc import Mapping
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from pathlib import Path
 
 import discord
 import uvicorn
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
 from bot.adapters.driven.discord.chat_platform import DiscordChatPlatform
 from bot.adapters.driven.sqlalchemy.database import Database
@@ -45,6 +49,8 @@ log = logging.getLogger(__name__)
 
 DEFAULT_API_HOST = "127.0.0.1"
 DEFAULT_API_PORT = 8000
+PROJECT_DIR = Path(__file__).resolve().parent
+PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
 @dataclass(frozen=True)
@@ -77,16 +83,73 @@ def parse_port(raw: str) -> int:
     return int(entry)
 
 
-def load_settings() -> Settings:
-    """Read the settings from the environment, after loading them from .env."""
-    load_dotenv()
+def env_file(profile: str | None, directory: Path = PROJECT_DIR) -> Path:
+    """The file a profile's settings are in: .env, or .env.<profile> for a named profile such as dev."""
+    return directory / (".env" if profile is None else f".env.{profile}")
 
-    token = os.getenv("DISCORD_TOKEN", "").strip()
+
+def default_database_path(profile: str | None) -> Path:
+    """bot.db, or bot-<profile>.db for a named profile, so that each profile has its own database."""
+    return Path("bot.db" if profile is None else f"bot-{profile}.db")
+
+
+def read_env(
+    profile: str | None, *, environ: Mapping[str, str] = os.environ, directory: Path = PROJECT_DIR
+) -> Mapping[str, str]:
+    """A profile's settings: the values in its file, where environment variables win.
+
+    A named profile reads only its own file, never .env, so it can't pick up the
+    real bot's settings. Its file must exist; .env may be missing, because the
+    settings can all come from environment variables.
+    """
+    path = env_file(profile, directory)
+    if profile is not None:
+        if not PROFILE_NAME.fullmatch(profile):
+            raise SystemExit(
+                f"{profile!r} is not a profile name. Use lowercase letters, digits, - and _, such as dev."
+            )
+        if not path.is_file():
+            raise SystemExit(
+                f"There is no {path.name} file for the {profile} profile. Copy .env.example to "
+                f"{path.name} and fill it in (see docs/Develop.md)."
+            )
+    values = dotenv_values(path) if path.is_file() else {}
+    return ChainMap(dict(environ), {key: value for key, value in values.items() if value is not None})
+
+
+def check_separate(profile: str, *, database_path: Path, directory: Path = PROJECT_DIR) -> None:
+    """Refuse a named profile that uses the database that .env uses.
+
+    A profile may use the same bot (token) and channels as .env, by the user's
+    choice, but a shared database would mix test nuggets, views and reactions
+    with the real ones.
+    """
+    default_file = env_file(None, directory)
+    if not default_file.is_file():
+        return
+    defaults = dotenv_values(default_file)
+    name = env_file(profile, directory).name
+    default_database = Path((defaults.get("DATABASE_PATH") or "").strip() or default_database_path(None))
+    if database_path.resolve() == default_database.resolve():
+        raise SystemExit(
+            f"{name} uses the same database as .env ({default_database}). Remove DATABASE_PATH "
+            f"from {name}, so that the {profile} profile uses {default_database_path(profile)}."
+        )
+
+
+def load_settings(
+    profile: str | None = None, *, environ: Mapping[str, str] = os.environ, directory: Path = PROJECT_DIR
+) -> Settings:
+    """Read the settings of a profile: .env by default, or .env.<profile>, such as .env.dev."""
+    values = read_env(profile, environ=environ, directory=directory)
+    name = env_file(profile, directory).name
+
+    token = values.get("DISCORD_TOKEN", "").strip()
     if not token:
-        raise SystemExit("DISCORD_TOKEN is not set. Add the bot's token to the .env file.")
+        raise SystemExit(f"DISCORD_TOKEN is not set. Add the bot's token to the {name} file.")
 
     try:
-        knowledge_channel_ids = parse_channel_ids(os.getenv("KNOWLEDGE_CHANNEL_IDS", ""))
+        knowledge_channel_ids = parse_channel_ids(values.get("KNOWLEDGE_CHANNEL_IDS", ""))
     except ValueError:
         raise SystemExit(
             "KNOWLEDGE_CHANNEL_IDS must list the numeric IDs of the knowledge text channels, "
@@ -94,15 +157,19 @@ def load_settings() -> Settings:
         ) from None
 
     try:
-        api_port = parse_port(os.getenv("API_PORT", ""))
+        api_port = parse_port(values.get("API_PORT", ""))
     except ValueError:
         raise SystemExit("API_PORT must be a port number from 1 to 65535, or empty.") from None
+
+    database_path = Path(values.get("DATABASE_PATH", "").strip() or default_database_path(profile))
+    if profile is not None:
+        check_separate(profile, database_path=database_path, directory=directory)
 
     return Settings(
         token=token,
         knowledge_channel_ids=knowledge_channel_ids,
-        database_path=Path(os.getenv("DATABASE_PATH", "").strip() or "bot.db"),
-        api_host=os.getenv("API_HOST", "").strip() or DEFAULT_API_HOST,
+        database_path=database_path,
+        api_host=values.get("API_HOST", "").strip() or DEFAULT_API_HOST,
         api_port=api_port,
     )
 
@@ -196,9 +263,21 @@ async def serve(client: discord.Client, token: str, server: uvicorn.Server) -> N
         await asyncio.gather(bot, api, return_exceptions=True)
 
 
-def main() -> None:
-    settings = load_settings()
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="main.py", description="Run the knowledge bot and its API.")
+    parser.add_argument(
+        "--profile",
+        help="read the settings in .env.PROFILE instead of .env, such as dev (see docs/Develop.md)",
+    )
+    args = parser.parse_args(argv)
+
+    settings = load_settings(args.profile)
     discord.utils.setup_logging()
+    log.info(
+        "Settings from %s; database %s",
+        env_file(args.profile).name,
+        settings.database_path.resolve(),
+    )
     try:
         asyncio.run(run(settings))
     except KeyboardInterrupt:

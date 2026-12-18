@@ -2,10 +2,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Run bot",
+            "name": "Run bot (dev)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/main.py",
+            "args": ["--profile", "dev"],
+            "envFile": "${workspaceFolder}/.env.dev",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "justMyCode": true,
@@ -19,6 +21,7 @@
             "type": "debugpy",
             "request": "launch",
             "module": "pytest",
+            "envFile": "${workspaceFolder}/.env.dev",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "justMyCode": true,

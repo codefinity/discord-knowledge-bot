@@ -1,8 +1,17 @@
-"""Reading the knowledge channel IDs and the API's port from .env."""
+"""Reading the settings from .env, or from a profile's file such as .env.dev."""
+
+from pathlib import Path
 
 import pytest
 
-from main import DEFAULT_API_PORT, parse_channel_ids, parse_port
+from main import DEFAULT_API_PORT, load_settings, main, parse_channel_ids, parse_port
+
+REAL = "DISCORD_TOKEN=real-token\nKNOWLEDGE_CHANNEL_IDS=1,2\n"
+TEST = "DISCORD_TOKEN=test-token\nKNOWLEDGE_CHANNEL_IDS=3\n"
+
+
+def write(directory, name, text):
+    (directory / name).write_text(text, encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -34,3 +43,85 @@ def test_parses_a_port(raw, expected):
 def test_refuses_anything_but_a_port(raw):
     with pytest.raises(ValueError):
         parse_port(raw)
+
+
+def test_reads_env_by_default(tmp_path):
+    write(tmp_path, ".env", REAL)
+
+    settings = load_settings(environ={}, directory=tmp_path)
+
+    assert (settings.token, settings.knowledge_channel_ids) == ("real-token", {1, 2})
+    assert (settings.database_path, settings.api_port) == (Path("bot.db"), DEFAULT_API_PORT)
+
+
+def test_environment_variables_win_over_the_file(tmp_path):
+    write(tmp_path, ".env", REAL + "API_PORT=9000\n")
+
+    settings = load_settings(environ={"API_PORT": "9100"}, directory=tmp_path)
+
+    assert settings.api_port == 9100
+
+
+def test_a_profile_reads_only_its_own_file_and_has_its_own_database(tmp_path):
+    write(tmp_path, ".env", REAL + "DATABASE_PATH=real.db\nAPI_PORT=9000\n")
+    write(tmp_path, ".env.dev", TEST)
+
+    settings = load_settings("dev", environ={}, directory=tmp_path)
+
+    assert (settings.token, settings.knowledge_channel_ids) == ("test-token", {3})
+    assert settings.database_path == Path("bot-dev.db")
+    assert settings.api_port == DEFAULT_API_PORT  # not .env's 9000
+
+
+def test_a_profile_works_without_env(tmp_path):
+    write(tmp_path, ".env.dev", TEST + "API_PORT=8001\n")
+
+    assert load_settings("dev", environ={}, directory=tmp_path).api_port == 8001
+
+
+def test_a_profile_without_its_file_is_refused(tmp_path):
+    write(tmp_path, ".env", REAL)
+
+    with pytest.raises(SystemExit, match=r"no \.env\.dev file .* Copy \.env\.example to \.env\.dev"):
+        load_settings("dev", environ={}, directory=tmp_path)
+
+
+def test_a_missing_token_names_the_profile_file(tmp_path):
+    write(tmp_path, ".env.dev", "KNOWLEDGE_CHANNEL_IDS=3\n")
+
+    with pytest.raises(SystemExit, match=r"to the \.env\.dev file"):
+        load_settings("dev", environ={}, directory=tmp_path)
+
+
+def test_a_profile_may_use_the_bot_and_channels_of_env_with_its_own_database(tmp_path):
+    write(tmp_path, ".env", REAL)
+    write(tmp_path, ".env.dev", REAL)
+
+    settings = load_settings("dev", environ={}, directory=tmp_path)
+
+    assert (settings.token, settings.knowledge_channel_ids) == ("real-token", {1, 2})
+    assert settings.database_path == Path("bot-dev.db")
+
+
+@pytest.mark.parametrize(
+    ("real_database", "test_database"),
+    [("", "DATABASE_PATH=bot.db\n"), ("DATABASE_PATH={shared}\n", "DATABASE_PATH={shared}\n")],
+)
+def test_a_profile_with_the_real_database_is_refused(tmp_path, real_database, test_database):
+    shared = tmp_path / "shared.db"
+    write(tmp_path, ".env", REAL + real_database.format(shared=shared))
+    write(tmp_path, ".env.dev", TEST + test_database.format(shared=shared))
+
+    with pytest.raises(SystemExit, match="same database as .env"):
+        load_settings("dev", environ={}, directory=tmp_path)
+
+
+@pytest.mark.parametrize("profile", ["Dev", "../dev", "", "dev.local", "-dev"])
+def test_refuses_anything_but_a_simple_profile_name(tmp_path, profile):
+    with pytest.raises(SystemExit, match="not a profile name"):
+        load_settings(profile, environ={}, directory=tmp_path)
+
+
+def test_main_takes_the_profile_from_the_command_line():
+    with pytest.raises(SystemExit, match=r"no \.env\.nosuchprofile file"):
+        main(["--profile", "nosuchprofile"])

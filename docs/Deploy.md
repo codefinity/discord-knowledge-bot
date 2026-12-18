@@ -56,10 +56,10 @@ git clone <repository-url> app
 
 Otherwise, copy it from your computer:
 
-1. On your computer, in the project folder, pack the code into an archive. Leave out your `.venv`, `.env` and database:
+1. On your computer, in the project folder, pack the code into an archive. Leave out your `.venv`, your `.env` and `.env.dev` files and your databases:
 
    ```sh
-   tar --exclude=.git --exclude=.venv --exclude=.env --exclude="*.db*" --exclude=__pycache__ --exclude=.pytest_cache -czf ../knowledgebot.tar.gz .
+   tar --exclude=.git --exclude=.venv --exclude=.env --exclude=.env.dev --exclude="*.db*" --exclude=__pycache__ --exclude=.pytest_cache -czf ../knowledgebot.tar.gz .
    scp ../knowledgebot.tar.gz <you>@<server>:/tmp/
    ```
 
