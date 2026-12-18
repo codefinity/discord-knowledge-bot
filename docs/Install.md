@@ -60,7 +60,7 @@ cp .env.example .env               # macOS or Linux
 Copy-Item .env.example .env        # Windows PowerShell
 ```
 
-Then fill in the values, as described in [Configure](Configure.md#4-fill-in-the-env-file).
+Then fill in the values, as described in [Configure](Configure.md#5-fill-in-the-env-file).
 
 ## 5. Add the starter nuggets (optional)
 
@@ -83,7 +83,7 @@ The bot logs its progress in the terminal. When it is ready, it logs `Uvicorn ru
 To check that it works:
 
 1. Open a knowledge channel in Discord. Its newest message is the bot's card, **Learn something new**, with a **Learn** button.
-2. Submit a nugget and approve it through the API. Open <http://127.0.0.1:8000/docs>, get a token as described in [API](API.md#get-a-token-in-your-browser), and use `POST /nuggets`, then `POST /nuggets/{id}/approve`. To approve, your Discord account needs Manage Server in that server.
+2. Type `/contribute` in that knowledge channel. On the card, click **Contribute**, write a nugget in the form and send it, then click **Submit**. Its review card appears in the moderator channel: click **Approve**. To approve, you must be a moderator: able to see the moderator channel, or with Manage Server in that server. You can also do this through the API: open <http://127.0.0.1:8000/docs>, get a token as described in [API](API.md#get-a-token-in-your-browser), and use `POST /nuggets`, then `POST /nuggets/{id}/approve`.
 3. In that knowledge channel, click **Learn** on the card, or type `/learn`. The bot should show you the nugget, only to you, with Like, Dislike and Next nugget buttons.
 4. To see the welcome card by direct message, have someone join the server, or leave and rejoin with a second account.
 

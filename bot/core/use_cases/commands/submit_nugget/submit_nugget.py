@@ -1,4 +1,4 @@
-"""API: a member submits a nugget for a knowledge channel. It waits for an approver."""
+"""/contribute and the API: a member submits a nugget for a knowledge channel. It waits for a moderator."""
 
 from bot.core.domain.nugget import NewNugget, clean_body, clean_title
 from bot.core.ports.driven.chat_platform import ChatPlatform

@@ -19,7 +19,7 @@ uv
 pytest, with httpx2 for FastAPI's test client
 
 ## UI
-Discord embeds, buttons, a slash command (/learn) and direct messages
+Discord embeds, buttons, slash commands (/learn, /contribute), a pop-up form (modal), ephemeral cards and direct messages
 
 ## Database
 SQLite, in write-ahead-logging mode. The write side (SQLAlchemy) owns the schema; the read side reads it with plain SQL. It can be replaced with Postgres later without changing the core (see Architecture.md).

@@ -36,8 +36,8 @@ def describe(error: DomainError) -> tuple[int, str]:
             )
         case NotAnApprover():
             return status.HTTP_403_FORBIDDEN, (
-                "Only members with the Manage Server permission in the nugget's server can review "
-                "and list its nuggets."
+                "Only moderators of the nugget's server can review and list its nuggets: members "
+                "who can see its moderator channel, or who have the Manage Server permission."
             )
         case NuggetNotFound():
             return status.HTTP_404_NOT_FOUND, "There is no nugget with that ID."

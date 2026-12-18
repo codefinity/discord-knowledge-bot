@@ -152,6 +152,27 @@ def test_list_submitted_by_returns_the_submitters_nuggets_in_every_channel(tmp_p
     assert {n.submitted_by for n in nuggets} == {SUBMITTER_ID}
 
 
+def test_get_summary_returns_one_nugget_with_its_review_and_reactions(tmp_path):
+    async def steps(write, reader):
+        await write.submit(title="Before")
+        nugget_id = await write.submit(title="This one")
+        await write.review(nugget_id, NuggetStatus.REJECTED)
+        await write.show(MEMBER_ID, nugget_id, Reaction.DISLIKE)
+        [listed] = [n for n in await reader.list_for_channel(CHANNEL_ID) if n.nugget_id == nugget_id]
+        return listed, await reader.get_summary(nugget_id), await reader.get_summary(404)
+
+    listed, nugget, missing = run_with_reader(tmp_path / "bot.db", steps)
+
+    assert nugget == listed
+    assert (nugget.title, nugget.status, nugget.reviewed_by, nugget.dislikes) == (
+        "This one",
+        NuggetStatus.REJECTED,
+        ADMIN_ID,
+        1,
+    )
+    assert missing is None
+
+
 def test_times_are_read_as_utc(tmp_path):
     async def steps(write, reader):
         nugget_id = await write.submit()

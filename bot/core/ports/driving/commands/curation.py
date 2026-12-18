@@ -1,4 +1,4 @@
-"""Command ports for the API: submitting nuggets, and approving or rejecting them."""
+"""Command ports for /contribute, the review card and the API: submitting nuggets, and approving or rejecting them."""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -9,7 +9,7 @@ from bot.core.domain.nugget import Verdict
 @dataclass(frozen=True)
 class SubmitNuggetRequest:
     actor_id: int
-    """The member submitting the nugget, as the API's Discord token identified them."""
+    """The member submitting the nugget: who used /contribute, or whom the API's Discord token identified."""
     channel_id: int
     title: str
     body: str
@@ -18,7 +18,7 @@ class SubmitNuggetRequest:
 @dataclass(frozen=True)
 class ReviewNuggetRequest:
     actor_id: int
-    """The member reviewing the nugget, as the API's Discord token identified them."""
+    """The member reviewing the nugget: who clicked the review card, or whom the API's token identified."""
     nugget_id: int
     verdict: Verdict
 
@@ -38,7 +38,7 @@ class ReviewNuggetUseCase(ABC):
     async def execute(self, request: ReviewNuggetRequest) -> None:
         """Approve the nugget, so members start to be shown it, or reject it.
 
-        Raises NuggetNotFound, NotAnApprover unless the member has the Manage
-        Server permission in the nugget's server, and NuggetNotPending if it
-        has already been reviewed.
+        Raises NuggetNotFound, NotAnApprover unless the member is a moderator
+        of the nugget's server (can see its moderator channel, or has Manage
+        Server), and NuggetNotPending if it has already been reviewed.
         """

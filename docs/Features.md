@@ -9,6 +9,7 @@
 5. Record which nugget was shown, and never show the same nugget to that user again.
 6. Group the nuggets by channel.
 7. Work in several text channels, but display only the nuggets meant for the channel where the bot is used.
+8. The command `/contribute` shows a card where the user can contribute a nugget. Once they have submitted it, a card appears in a text channel that only moderators can see, where they can approve it, and it becomes one of the channel's nuggets. (You then asked for a card first, with Contribute, Submit and Discard, and for the form as one pop-up, as built.)
 
 API:
 
@@ -47,13 +48,27 @@ Each nugget belongs to one knowledge channel, chosen when it is submitted. The k
 
 A member must be able to see a channel to learn from it: a Learn button in an old direct message stops working for a member who has left the server or lost access to the channel.
 
+### 8. Contributing a nugget, and its review
+
+- **`/contribute`** in a knowledge channel (or a thread of one) shows a **card in the chat**, which only the member sees, with three buttons: **Contribute**, **Submit** and **Discard**. `/contribute` in any other channel is refused.
+- **Contribute** opens a pop-up form, **Contribute a nugget**, with two boxes: a **Title** (1 to 256 characters, on one line) and the **Nugget** itself (1 to 4000 characters, line breaks allowed). These are the limits of the nugget's card. The form opens with what the card already shows, so the member can change it. When they send it, the card shows the nugget as members will see it. Nothing is saved yet.
+- **Submit**, once both are written, saves the nugget as **pending**, for that channel. The card turns green and says: "Thanks! Your nugget was sent for review. Once a moderator approves it, members of #channel will start to be shown it." A second click doesn't submit it twice. If the bot refuses the nugget, it says why, and the card keeps it, to fix and submit again.
+- **Discard** throws the draft away.
+- The draft lives only in the card, so it is lost if the member dismisses the card, or their Discord app reloads, before they submit it. A form must be sent within an hour of opening it, and before the bot restarts; the card keeps the draft either way.
+- **The review card** then appears in the **moderator channel** of the server: a text channel only the moderators can see, named in `.env` (`MODERATOR_CHANNEL_IDS`, one per server). It says "A nugget for #channel is waiting for review", and shows the title, the text, the channel and who contributed it, with **Approve** and **Reject** buttons.
+- **Moderators** are the members who can see the moderator channel, and the members with **Manage Server** (or Administrator). They are the only ones who may approve or reject, from the card or through the API. The server's admins choose them with the channel's permissions.
+- Clicking **Approve** makes the nugget one of the channel's nuggets: members are shown it by Learn from then on. **Reject** means it is never shown. The card then turns green or red, says who approved or rejected it, and loses its buttons. A review is final; if two moderators click at once, the first one counts, and the other is told it was already reviewed.
+- A nugget submitted through the API gets a review card too. If it is reviewed through the API, its card keeps its buttons until someone clicks one; the click then shows the review that was made.
+- **Safety**: a moderator channel that `@everyone` can see is ignored, because its permissions would make every member a moderator. Its server then has no review cards, and only members with Manage Server can approve, through the API. The bot logs this when it starts.
+- A server without a moderator channel gets no review cards: its nuggets wait for review through the API.
+
 ## API
 
 The API is described in [API.md](API.md).
 
 - **Submit**: anyone who can see a knowledge channel can submit a nugget to it: a title (1 to 256 characters, on one line) and a text (1 to 4000 characters). It starts **pending**.
-- **Approve or reject**: an approver is a member with the **Manage Server** permission (or Administrator) in the nugget's server. Approving makes the nugget available to members of its channel; rejecting means it is never shown. A review is final.
-- **Follow**: submitters list their own nuggets with their status. Approvers list a channel's nuggets, filtered by status, with how many members were shown each one and how many liked or disliked it.
+- **Approve or reject**: only a moderator of the nugget's server may: a member who can see its moderator channel, or who has the **Manage Server** permission (or Administrator). Approving makes the nugget available to members of its channel; rejecting means it is never shown. A review is final. Every submission also gets a review card in the moderator channel (feature 8).
+- **Follow**: submitters list their own nuggets with their status. Moderators list a channel's nuggets, filtered by status, with how many members were shown each one and how many liked or disliked it.
 - **Authentication**: every caller sends `Authorization: Bearer <token>`, where the token is a Discord OAuth2 access token with the `identify` scope, issued for the bot's own application. The bot asks Discord whose token it is. Tokens issued for other applications are refused, so another app holding a member's token cannot act in their name.
 
 ## Choices made without asking (please confirm)
@@ -62,7 +77,12 @@ These were not settled by the request. Each has a sensible default; tell us if y
 
 - **"Joins the channel"**: as you asked, the card is shown as soon as a member opens a knowledge channel, as the channel's newest message (see feature 1). Because Discord can't show it to one member alone at that moment, it is the same public card for everyone. New members also get it by direct message when they join the server; tell us if you'd rather drop that.
 - **The /learn hint** is a public reply, deleted after 2 minutes, at most once per member per channel every 24 hours. Alternatives: a direct message instead, another interval, or only for members who have never used Learn in that channel.
-- **Who is an admin**: members with Manage Server in the nugget's server. Alternatives: a role named in `.env`, or Manage Channels on the knowledge channel itself.
+- **Who is a moderator** (your "admin" and "moderator"): you chose the members who can see the moderator channel; members with Manage Server count too, so the server's admins are never locked out.
+- **One moderator channel per server**, listed in `.env`. If a server has more than one, the bot uses the one with the lowest ID and logs the others. Nuggets submitted through the API get a review card too, so moderators review everything in one place.
+- **The card** is shown only to the member who used `/contribute`: a public draft would show every member nuggets no moderator has reviewed yet.
+- **The form is a pop-up**, as you chose: Discord can't show a text box inside a message, and the only other place to type is a command's options in the message bar, which take one line each. **Contribute** keeps its name after the nugget is written, and opens the form again to change it.
+- **Reject** asks for no reason, and the contributor isn't told the outcome (see the open questions).
+- **A contributor is shown their own nugget** by Learn once it is approved, like any other member. Alternative: count it as already shown to them.
 - **Order**: oldest submitted first. Alternatives: random, or newest first.
 - **Changing a reaction** is allowed; the newest one counts.
 - **Reject** exists next to approve, and a review cannot be undone.

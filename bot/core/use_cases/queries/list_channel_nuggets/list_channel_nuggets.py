@@ -1,4 +1,4 @@
-"""API: an approver lists a channel's nuggets, for example the ones waiting for review."""
+"""API: a moderator lists a channel's nuggets, for example the ones waiting for review."""
 
 from bot.core.ports.driven.chat_platform import ChatPlatform
 from bot.core.ports.driven.nugget_reader import NuggetReader
@@ -17,10 +17,12 @@ class ListChannelNuggets(ListChannelNuggetsUseCase):
         platform: ChatPlatform,
         reader: NuggetReader,
         knowledge_channel_ids: frozenset[int],
+        moderator_channel_ids: frozenset[int],
     ) -> None:
         self._platform = platform
         self._reader = reader
         self._knowledge_channel_ids = knowledge_channel_ids
+        self._moderator_channel_ids = moderator_channel_ids
 
     async def execute(self, request: ListChannelNuggetsRequest) -> list[NuggetSummary]:
         channel = await require_knowledge_channel(
@@ -29,6 +31,7 @@ class ListChannelNuggets(ListChannelNuggetsUseCase):
         # The same rule as ReviewNugget: whoever may review a channel's nuggets may list them.
         await require_approver(
             self._platform,
+            self._moderator_channel_ids,
             guild_id=channel.guild_id,
             channel_id=channel.channel_id,
             user_id=request.actor_id,

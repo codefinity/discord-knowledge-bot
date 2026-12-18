@@ -1,6 +1,6 @@
 # API
 
-The bot serves a REST API for submitting nuggets of knowledge and approving them. It runs in the same process as the bot, at `http://127.0.0.1:8000` unless `API_HOST` and `API_PORT` say otherwise (see [Configure](Configure.md#4-fill-in-the-env-file)). Interactive documentation, where you can try every route, is at `/docs`.
+The bot serves a REST API for submitting nuggets of knowledge and approving them, as members and moderators also do in Discord with `/contribute` and the review cards. It runs in the same process as the bot, at `http://127.0.0.1:8000` unless `API_HOST` and `API_PORT` say otherwise (see [Configure](Configure.md#5-fill-in-the-env-file)). Interactive documentation, where you can try every route, is at `/docs`.
 
 ## Who can do what
 
@@ -8,9 +8,9 @@ The bot serves a REST API for submitting nuggets of knowledge and approving them
 |---|---|
 | Anyone with a valid token | List the knowledge channels they can see. List their own submissions. |
 | A member who can see a knowledge channel | Submit nuggets to it. |
-| A member with **Manage Server** (or Administrator) in the channel's server: an **approver** | List the channel's nuggets, and approve or reject them. |
+| A **moderator** of the channel's server: a member who can see its moderator channel (`MODERATOR_CHANNEL_IDS`), or who has **Manage Server** (or Administrator) | List the channel's nuggets, and approve or reject them. |
 
-Members see a nugget in Discord only once it is approved.
+Members see a nugget in Discord only once it is approved. A moderator channel that `@everyone` can see makes no one a moderator.
 
 ## Authentication
 
@@ -78,7 +78,7 @@ The knowledge channels you can see, sorted by name, so you know which `channel_i
 
 ### POST /nuggets
 
-Submit a nugget for a knowledge channel. It starts pending.
+Submit a nugget for a knowledge channel. It starts pending, and its review card appears in the moderator channel of the channel's server, as for `/contribute` (if the server has one).
 
 ```sh
 curl -X POST http://localhost:8000/nuggets \
@@ -126,7 +126,7 @@ The nuggets you submitted, in every channel, oldest first, with their review and
 
 ### GET /channels/{channel_id}/nuggets
 
-**Approvers only.** A channel's nuggets, oldest first, in the same form as `/nuggets/mine`. Add `?status=pending` for the ones waiting for review (or `approved`, `rejected`).
+**Moderators only.** A channel's nuggets, oldest first, in the same form as `/nuggets/mine`. Add `?status=pending` for the ones waiting for review (or `approved`, `rejected`).
 
 ```sh
 curl "http://localhost:8000/channels/123456789012345678/nuggets?status=pending" -H "Authorization: Bearer $TOKEN"
@@ -134,7 +134,7 @@ curl "http://localhost:8000/channels/123456789012345678/nuggets?status=pending" 
 
 ### POST /nuggets/{id}/approve
 
-**Approvers only.** Approve a pending nugget: members of its channel start to be shown it. Answers:
+**Moderators only.** Approve a pending nugget: members of its channel start to be shown it. Its review card in Discord keeps its buttons until a moderator clicks one, which then shows this review. Answers:
 
 ```json
 {"id": 42, "status": "approved"}
@@ -142,7 +142,7 @@ curl "http://localhost:8000/channels/123456789012345678/nuggets?status=pending" 
 
 ### POST /nuggets/{id}/reject
 
-**Approvers only.** Reject a pending nugget: it is never shown. Answers `{"id": 42, "status": "rejected"}`.
+**Moderators only.** Reject a pending nugget: it is never shown. Answers `{"id": 42, "status": "rejected"}`.
 
 A review is final: approving or rejecting a nugget that has already been reviewed answers `409`.
 
@@ -151,14 +151,14 @@ A review is final: approving or rejecting a nugget that has already been reviewe
 Refusals have this body:
 
 ```json
-{"detail": "Only members with the Manage Server permission in the nugget's server can review and list its nuggets.", "error": "NotAnApprover"}
+{"detail": "Only moderators of the nugget's server can review and list its nuggets: members who can see its moderator channel, or who have the Manage Server permission.", "error": "NotAnApprover"}
 ```
 
 | Status | `error` | When |
 |---|---|---|
 | 401 | | No token, or a token Discord doesn't accept for this bot (expired, revoked, no `identify` scope, or another application's). |
 | 403 | `CannotViewChannel` | You submitted to a channel you can't see, or in a server you're not in. |
-| 403 | `NotAnApprover` | You reviewed or listed nuggets without Manage Server in their server. |
+| 403 | `NotAnApprover` | You reviewed or listed nuggets of a server where you aren't a moderator. |
 | 404 | `NotAKnowledgeChannel` | The channel isn't in `KNOWLEDGE_CHANNEL_IDS`, or the bot can't see it. |
 | 404 | `NuggetNotFound` | No nugget has that ID. |
 | 409 | `NuggetNotPending` | The nugget has already been approved or rejected. |

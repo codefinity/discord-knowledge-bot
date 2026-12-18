@@ -31,7 +31,7 @@ class CannotViewChannel(DomainError):
 
 
 class NotAnApprover(DomainError):
-    """Only a member with the Manage Server permission in the nugget's server may review it."""
+    """Only a moderator may review a nugget: a member who can see its server's moderator channel, or has Manage Server."""
 
 
 class NuggetNotFound(DomainError):

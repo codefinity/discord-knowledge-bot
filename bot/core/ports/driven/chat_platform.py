@@ -15,6 +15,8 @@ class ChannelInfo:
     channel_id: int
     guild_id: int
     name: str
+    everyone_can_view: bool
+    """Every member of the server can see it (the @everyone role has View Channel)."""
 
 
 @dataclass(frozen=True)

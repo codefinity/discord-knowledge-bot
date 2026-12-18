@@ -34,22 +34,23 @@ def explain(error: DomainError) -> str:
         case NotAKnowledgeChannel():
             return (
                 "This channel has no nuggets of knowledge. "
-                "Use `/learn` in one of the knowledge channels instead."
+                "Use `/learn` and `/contribute` in one of the knowledge channels instead."
             )
         case CannotViewChannel():
-            return "You can't see that channel any more, so I can't show you its nuggets."
+            return "You can't see that channel any more, so I can't show you or add to its nuggets."
         case NuggetNotFound():
             return "I couldn't find that nugget."
         case NuggetNotShown():
             return "You can only react to nuggets I've shown you."
-        # Members only reach the ones below through the API; they are here so
-        # every DomainError has a message.
         case InvalidTitle():
-            return f"The title must be 1 to {TITLE_MAX_LENGTH} characters long."
+            return f"The title must be 1 to {TITLE_MAX_LENGTH} characters long, and not only spaces."
         case InvalidBody():
-            return f"The text must be 1 to {BODY_MAX_LENGTH} characters long."
+            return f"The nugget must be 1 to {BODY_MAX_LENGTH} characters long, and not only spaces."
         case NotAnApprover():
-            return "Only members with the Manage Server permission can review nuggets."
+            return (
+                "Only moderators can review nuggets: members who can see this server's moderator "
+                "channel, or who have the Manage Server permission."
+            )
         case NuggetNotPending(status=status):
             return f"That nugget has already been {status}."
         case _:

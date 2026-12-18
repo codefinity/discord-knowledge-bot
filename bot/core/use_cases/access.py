@@ -6,12 +6,49 @@ and not in the driving adapters: a button or an API route alone proves nothing.
 """
 
 from bot.core.domain.errors import CannotViewChannel, NotAKnowledgeChannel, NotAnApprover
-from bot.core.ports.driven.chat_platform import ChannelInfo, ChatPlatform, MemberAccess
+from bot.core.ports.driven.chat_platform import ChannelInfo, ChatPlatform
 
 
-def is_approver(access: MemberAccess) -> bool:
-    """An approver is a member with the Manage Server permission (the user's "admin")."""
-    return access.can_manage_server
+async def moderator_channel(
+    platform: ChatPlatform, moderator_channel_ids: frozenset[int], guild_id: int
+) -> ChannelInfo | None:
+    """Return the server's moderator channel, or None if it has none.
+
+    That is the first, by ID, of the channels in MODERATOR_CHANNEL_IDS that is
+    in the server, that the bot can see, and that @everyone cannot see. A
+    moderator channel every member can see is ignored: otherwise a mistake in
+    its permissions would let every member approve nuggets.
+    """
+    for channel_id in sorted(moderator_channel_ids):
+        channel = await platform.get_text_channel(channel_id)
+        if channel is not None and channel.guild_id == guild_id and not channel.everyone_can_view:
+            return channel
+    return None
+
+
+async def is_approver(
+    platform: ChatPlatform,
+    moderator_channel_ids: frozenset[int],
+    *,
+    guild_id: int,
+    channel_id: int,
+    user_id: int,
+) -> bool:
+    """Whether the user may review the nuggets of a channel in the server (the user's "moderator").
+
+    Approvers are the members who can see the server's moderator channel, where
+    the review cards are, and the members with the Manage Server permission.
+    """
+    access = await platform.member_access(guild_id=guild_id, channel_id=channel_id, user_id=user_id)
+    if access.can_manage_server:
+        return True
+    moderators = await moderator_channel(platform, moderator_channel_ids, guild_id)
+    if moderators is None:
+        return False
+    access = await platform.member_access(
+        guild_id=guild_id, channel_id=moderators.channel_id, user_id=user_id
+    )
+    return access.can_view_channel
 
 
 async def require_knowledge_channel(
@@ -36,9 +73,15 @@ async def require_viewer(platform: ChatPlatform, channel: ChannelInfo, user_id: 
 
 
 async def require_approver(
-    platform: ChatPlatform, *, guild_id: int, channel_id: int, user_id: int
+    platform: ChatPlatform,
+    moderator_channel_ids: frozenset[int],
+    *,
+    guild_id: int,
+    channel_id: int,
+    user_id: int,
 ) -> None:
-    """Raise NotAnApprover unless the user may approve nuggets in the server."""
-    access = await platform.member_access(guild_id=guild_id, channel_id=channel_id, user_id=user_id)
-    if not is_approver(access):
+    """Raise NotAnApprover unless the user may review the nuggets of the channel (see is_approver)."""
+    if not await is_approver(
+        platform, moderator_channel_ids, guild_id=guild_id, channel_id=channel_id, user_id=user_id
+    ):
         raise NotAnApprover

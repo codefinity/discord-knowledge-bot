@@ -23,10 +23,15 @@ ELSEWHERE_CHANNEL_ID = 30  # a knowledge channel in OTHER_GUILD
 KNOWLEDGE_CHANNEL_IDS = frozenset(
     {CHANNEL_ID, OTHER_CHANNEL_ID, HIDDEN_CHANNEL_ID, GONE_CHANNEL_ID, ELSEWHERE_CHANNEL_ID}
 )
+MODERATOR_CHANNEL_ID = 40  # GUILD's moderator channel: only MODERATOR (and the bot) can see it
+ELSEWHERE_MODERATOR_CHANNEL_ID = 41  # OTHER_GUILD's moderator channel: only OTHER_MODERATOR can see it
+MODERATOR_CHANNEL_IDS = frozenset({MODERATOR_CHANNEL_ID, ELSEWHERE_MODERATOR_CHANNEL_ID})
 
 MEMBER_ID = 100
 OTHER_MEMBER_ID = 101
 ADMIN_ID = 900  # has Manage Server in GUILD
+MODERATOR_ID = 500  # can see GUILD's moderator channel, without Manage Server
+OTHER_MODERATOR_ID = 501  # can see OTHER_GUILD's moderator channel only
 OTHER_ADMIN_ID = 901  # has Manage Server in OTHER_GUILD only
 STRANGER_ID = 999  # in no server the bot is in
 
@@ -39,18 +44,26 @@ class FakeChatPlatform(ChatPlatform):
 
     def __init__(self) -> None:
         self.channels: dict[int, ChannelInfo] = {
-            CHANNEL_ID: ChannelInfo(CHANNEL_ID, GUILD_ID, "python"),
-            OTHER_CHANNEL_ID: ChannelInfo(OTHER_CHANNEL_ID, GUILD_ID, "Algorithms"),
-            HIDDEN_CHANNEL_ID: ChannelInfo(HIDDEN_CHANNEL_ID, GUILD_ID, "staff-tips"),
-            PLAIN_CHANNEL_ID: ChannelInfo(PLAIN_CHANNEL_ID, GUILD_ID, "general"),
-            ELSEWHERE_CHANNEL_ID: ChannelInfo(ELSEWHERE_CHANNEL_ID, OTHER_GUILD_ID, "rust"),
+            CHANNEL_ID: ChannelInfo(CHANNEL_ID, GUILD_ID, "python", everyone_can_view=True),
+            OTHER_CHANNEL_ID: ChannelInfo(OTHER_CHANNEL_ID, GUILD_ID, "Algorithms", everyone_can_view=True),
+            HIDDEN_CHANNEL_ID: ChannelInfo(HIDDEN_CHANNEL_ID, GUILD_ID, "staff-tips", everyone_can_view=False),
+            PLAIN_CHANNEL_ID: ChannelInfo(PLAIN_CHANNEL_ID, GUILD_ID, "general", everyone_can_view=True),
+            ELSEWHERE_CHANNEL_ID: ChannelInfo(ELSEWHERE_CHANNEL_ID, OTHER_GUILD_ID, "rust", everyone_can_view=True),
+            MODERATOR_CHANNEL_ID: ChannelInfo(MODERATOR_CHANNEL_ID, GUILD_ID, "moderators", everyone_can_view=False),
+            ELSEWHERE_MODERATOR_CHANNEL_ID: ChannelInfo(
+                ELSEWHERE_MODERATOR_CHANNEL_ID, OTHER_GUILD_ID, "mods", everyone_can_view=False
+            ),
         }
         self.members: dict[int, set[int]] = {  # server ID -> its members
-            GUILD_ID: {MEMBER_ID, OTHER_MEMBER_ID, ADMIN_ID},
-            OTHER_GUILD_ID: {MEMBER_ID, OTHER_ADMIN_ID},
+            GUILD_ID: {MEMBER_ID, OTHER_MEMBER_ID, ADMIN_ID, MODERATOR_ID},
+            OTHER_GUILD_ID: {MEMBER_ID, OTHER_ADMIN_ID, OTHER_MODERATOR_ID},
         }
         self.hidden_from: dict[int, set[int]] = {  # channel ID -> members who cannot see it
             HIDDEN_CHANNEL_ID: {MEMBER_ID, OTHER_MEMBER_ID},
+        }
+        self.only_for: dict[int, set[int]] = {  # channel ID -> the only members who can see it
+            MODERATOR_CHANNEL_ID: {MODERATOR_ID},
+            ELSEWHERE_MODERATOR_CHANNEL_ID: {OTHER_MODERATOR_ID},
         }
         self.server_managers: set[tuple[int, int]] = {(GUILD_ID, ADMIN_ID), (OTHER_GUILD_ID, OTHER_ADMIN_ID)}
 
@@ -66,6 +79,7 @@ class FakeChatPlatform(ChatPlatform):
                 channel is not None
                 and channel.guild_id == guild_id
                 and user_id not in self.hidden_from.get(channel_id, set())
+                and user_id in self.only_for.get(channel_id, {user_id})
             ),
             can_manage_server=(guild_id, user_id) in self.server_managers,
         )
@@ -147,6 +161,10 @@ class FakeStore(NuggetRepository, NuggetViews, NuggetReactions, NuggetReader):
             body=nugget.body,
             reaction=self.reactions.get((user_id, nugget_id)),
         )
+
+    async def get_summary(self, nugget_id):
+        nugget = self.nuggets.get(nugget_id)
+        return self._summary(nugget) if nugget is not None else None
 
     async def list_for_channel(self, channel_id, status=None):
         return [

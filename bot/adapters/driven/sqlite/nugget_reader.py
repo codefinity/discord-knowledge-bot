@@ -46,6 +46,7 @@ _CHANNEL_SQL = (
     + "WHERE n.channel_id = :channel_id AND (:status IS NULL OR n.status = :status)\nORDER BY n.id"
 )
 _SUBMITTER_SQL = _SUMMARY_SQL + "WHERE n.submitted_by = :user_id\nORDER BY n.id"
+_ONE_SQL = _SUMMARY_SQL + "WHERE n.id = :nugget_id"
 
 
 class SqliteNuggetReader(NuggetReader):
@@ -79,6 +80,11 @@ class SqliteNuggetReader(NuggetReader):
             body=body,
             reaction=Reaction(reaction) if reaction is not None else None,
         )
+
+    async def get_summary(self, nugget_id: int) -> NuggetSummary | None:
+        async with self._db.execute(_ONE_SQL, {"nugget_id": nugget_id}) as cursor:
+            row = await cursor.fetchone()
+        return _to_summary(row) if row is not None else None
 
     async def list_for_channel(
         self, channel_id: int, status: NuggetStatus | None = None

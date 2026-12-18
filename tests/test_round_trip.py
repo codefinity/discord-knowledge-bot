@@ -24,6 +24,7 @@ from tests.fakes import (
     ADMIN_ID,
     CHANNEL_ID,
     KNOWLEDGE_CHANNEL_IDS,
+    MODERATOR_CHANNEL_IDS,
     MEMBER_ID,
     OTHER_CHANNEL_ID,
     OTHER_MEMBER_ID,
@@ -44,6 +45,7 @@ def test_submit_approve_learn_and_react(tmp_path):
                 reactions=SqlAlchemyNuggetReactions(database.sessions),
                 reader=reader,
                 knowledge_channel_ids=KNOWLEDGE_CHANNEL_IDS,
+                moderator_channel_ids=MODERATOR_CHANNEL_IDS,
             )
 
             # The API: a member submits two nuggets for one channel and one for another.

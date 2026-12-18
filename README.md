@@ -1,6 +1,6 @@
 # Knowledge bot for Discord
 
-This Discord bot teaches members one nugget of knowledge at a time. Each nugget belongs to a knowledge channel, such as #python or #design. A member clicks **Learn** and gets a nugget from that channel, never one they have seen before, and can like or dislike it. Members submit new nuggets through the bot's API, and the server's admins approve them before anyone sees them.
+This Discord bot teaches members one nugget of knowledge at a time. Each nugget belongs to a knowledge channel, such as #python or #design. A member clicks **Learn** and gets a nugget from that channel, never one they have seen before, and can like or dislike it. Members contribute new nuggets with `/contribute`, or through the bot's API, and the server's moderators approve them before anyone sees them.
 
 ## How it works
 
@@ -14,12 +14,18 @@ This Discord bot teaches members one nugget of knowledge at a time. Each nugget 
 
 Each channel has its own nuggets. A member learning in #python only ever sees nuggets submitted for #python.
 
-## Submitting and approving nuggets
+## Contributing and approving nuggets
 
-The bot runs a small REST API next to it. Callers prove who they are with their own Discord login: a Discord OAuth2 access token for the bot's application.
+1. In a knowledge channel, a member types **`/contribute`**. A card appears in the chat, only for them, with **Contribute**, **Submit** and **Discard**. **Contribute** opens a pop-up form, where they write a title and the nugget itself; the card then shows the nugget. **Submit** sends it for review.
+2. A **review card** appears in the server's **moderator channel**, a private channel that only the moderators see. It shows the nugget and who contributed it, with **Approve** and **Reject** buttons.
+3. A moderator clicks **Approve**, and the nugget becomes one of the channel's nuggets: members are shown it from then on. **Reject** means it is never shown. The card then says who reviewed it.
 
-- **Submitters**: anyone who can see a knowledge channel can submit nuggets to it (`POST /nuggets`) and follow their review (`GET /nuggets/mine`).
-- **Approvers**: members with the **Manage Server** permission in the channel's server list the nuggets waiting for review and approve or reject them (`POST /nuggets/{id}/approve` or `/reject`). Members see only approved nuggets.
+The moderators are the members who can see the moderator channel, and the members with the **Manage Server** permission. The server's admins choose them with the channel's permissions.
+
+The bot also runs a small REST API, for the same steps from other programs. Callers prove who they are with their own Discord login: a Discord OAuth2 access token for the bot's application.
+
+- **Submitters**: anyone who can see a knowledge channel can submit nuggets to it (`POST /nuggets`) and follow their review (`GET /nuggets/mine`). Their nuggets get a review card too.
+- **Moderators** list the nuggets waiting for review and approve or reject them (`POST /nuggets/{id}/approve` or `/reject`).
 
 [API](docs/API.md) describes every route and how to get a token. The API also serves interactive documentation at `/docs`.
 
@@ -28,7 +34,9 @@ The bot runs a small REST API next to it. Callers prove who they are with their 
 - Discord tells bots nothing when a member opens a text channel, and lets a bot show something to one member alone only after that member clicks a button or types a command. So the card in each knowledge channel is the same public message for everyone. The nuggets themselves are private.
 - When someone posts in a knowledge channel, the card moves below the new messages once nobody has posted for 10 seconds.
 - A member who doesn't accept direct messages from server members doesn't get the welcome card by direct message. The card in the channel and `/learn` still work for them.
-- A review is final: an approved nugget can't be withdrawn through the API, and a rejected one can't be approved later.
+- A review is final: an approved nugget can't be withdrawn, and a rejected one can't be approved later.
+- A contributor isn't told when their nugget is approved or rejected.
+- The `/contribute` draft lives only in its card: it is lost if the member dismisses the card before submitting. The pop-up form must be sent within an hour of opening it, and before the bot restarts.
 - Nuggets come in the order they were submitted.
 
 ## What the bot stores
@@ -37,7 +45,7 @@ The bot keeps a small SQLite database with three tables: the nuggets and their r
 
 ## Getting started
 
-1. [Configure](docs/Configure.md): create the bot in Discord, invite it to your server, choose the knowledge channels and fill in the `.env` file.
+1. [Configure](docs/Configure.md): create the bot in Discord, invite it to your server, choose the knowledge channels, create the moderator channel and fill in the `.env` file.
 2. [Install](docs/Install.md): install the bot on your own computer and run it there.
 3. [Deploy](docs/Deploy.md): run the bot as a service on an Ubuntu 20.04.6 LTS server, with the API behind HTTPS.
 

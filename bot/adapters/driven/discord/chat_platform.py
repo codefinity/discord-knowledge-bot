@@ -19,7 +19,13 @@ class DiscordChatPlatform(ChatPlatform):
         # voice channels are not knowledge channels.
         if not isinstance(channel, discord.TextChannel):
             return None
-        return ChannelInfo(channel_id=channel.id, guild_id=channel.guild.id, name=channel.name)
+        return ChannelInfo(
+            channel_id=channel.id,
+            guild_id=channel.guild.id,
+            name=channel.name,
+            # The @everyone role's permissions, with the channel's overwrites.
+            everyone_can_view=channel.permissions_for(channel.guild.default_role).view_channel,
+        )
 
     async def member_access(self, *, guild_id: int, channel_id: int, user_id: int) -> MemberAccess:
         guild = self._client.get_guild(guild_id)

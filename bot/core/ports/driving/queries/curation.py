@@ -1,4 +1,4 @@
-"""Query ports for the API: what submitters and approvers can see of the nuggets."""
+"""Query ports for the review card and the API: what submitters and moderators can see of the nuggets."""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -21,6 +21,12 @@ class ListMyNuggetsRequest:
 
 
 @dataclass(frozen=True)
+class GetReviewCardRequest:
+    actor_id: int
+    nugget_id: int
+
+
+@dataclass(frozen=True)
 class NuggetSummary:
     """A nugget with its review and how members took it."""
 
@@ -40,13 +46,23 @@ class NuggetSummary:
     dislikes: int
 
 
+@dataclass(frozen=True)
+class ReviewCard:
+    """A nugget as moderators see it on its review card, in their server's moderator channel."""
+
+    nugget: NuggetSummary
+    moderator_channel_id: int | None
+    """Where the card goes: the moderator channel of the nugget's server, or None if it has none."""
+
+
 class ListChannelNuggetsUseCase(ABC):
     @abstractmethod
     async def execute(self, request: ListChannelNuggetsRequest) -> list[NuggetSummary]:
-        """Return the channel's nuggets, oldest first, for an approver.
+        """Return the channel's nuggets, oldest first, for a moderator.
 
-        Raises NotAKnowledgeChannel, and NotAnApprover unless the member has the
-        Manage Server permission in the channel's server.
+        Raises NotAKnowledgeChannel, and NotAnApprover unless the member is a
+        moderator of the channel's server (can see its moderator channel, or
+        has Manage Server).
         """
 
 
@@ -54,3 +70,12 @@ class ListMyNuggetsUseCase(ABC):
     @abstractmethod
     async def execute(self, request: ListMyNuggetsRequest) -> list[NuggetSummary]:
         """Return the nuggets the member submitted, oldest first, so they can follow their review."""
+
+
+class GetReviewCardUseCase(ABC):
+    @abstractmethod
+    async def execute(self, request: GetReviewCardRequest) -> ReviewCard:
+        """Return the nugget's review card, for the member who submitted it or a moderator of its server.
+
+        Raises NuggetNotFound if there is no such nugget, or the member is neither.
+        """

@@ -30,17 +30,20 @@ from bot.adapters.driving.api.app import create_app
 from bot.adapters.driving.api.auth import DiscordAuthenticator
 from bot.adapters.driving.api.use_cases import ApiUseCases
 from bot.adapters.driving.discord.client import KnowledgeClient
+from bot.adapters.driving.discord.ui.review import PostReviewCards
 from bot.adapters.driving.discord.use_cases import DiscordUseCases
 from bot.core.ports.driven.chat_platform import ChatPlatform
 from bot.core.ports.driven.nugget_reactions import NuggetReactions
 from bot.core.ports.driven.nugget_reader import NuggetReader
 from bot.core.ports.driven.nugget_repository import NuggetRepository
 from bot.core.ports.driven.nugget_views import NuggetViews
+from bot.core.ports.driving.commands.curation import SubmitNuggetUseCase
 from bot.core.use_cases.commands.react_to_nugget import ReactToNugget
 from bot.core.use_cases.commands.review_nugget import ReviewNugget
 from bot.core.use_cases.commands.show_next_nugget import ShowNextNugget
 from bot.core.use_cases.commands.submit_nugget import SubmitNugget
 from bot.core.use_cases.queries.get_nugget_card import GetNuggetCard
+from bot.core.use_cases.queries.get_review_card import GetReviewCard
 from bot.core.use_cases.queries.list_channel_nuggets import ListChannelNuggets
 from bot.core.use_cases.queries.list_knowledge_channels import ListKnowledgeChannels
 from bot.core.use_cases.queries.list_my_nuggets import ListMyNuggets
@@ -57,6 +60,7 @@ PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 class Settings:
     token: str
     knowledge_channel_ids: frozenset[int]
+    moderator_channel_ids: frozenset[int]
     database_path: Path
     api_host: str
     api_port: int
@@ -156,6 +160,20 @@ def load_settings(
             "separated by commas."
         ) from None
 
+    moderator_ids = values.get("MODERATOR_CHANNEL_IDS", "")
+    try:
+        moderator_channel_ids = parse_channel_ids(moderator_ids) if moderator_ids.strip() else frozenset()
+    except ValueError:
+        raise SystemExit(
+            "MODERATOR_CHANNEL_IDS must list the numeric IDs of the moderator text channels, one per "
+            "server, separated by commas, or be empty."
+        ) from None
+    if both := knowledge_channel_ids & moderator_channel_ids:
+        raise SystemExit(
+            f"Channel {min(both)} is in both KNOWLEDGE_CHANNEL_IDS and MODERATOR_CHANNEL_IDS. The "
+            "moderator channel must be another channel, one that only moderators can see."
+        )
+
     try:
         api_port = parse_port(values.get("API_PORT", ""))
     except ValueError:
@@ -168,6 +186,7 @@ def load_settings(
     return Settings(
         token=token,
         knowledge_channel_ids=knowledge_channel_ids,
+        moderator_channel_ids=moderator_channel_ids,
         database_path=database_path,
         api_host=values.get("API_HOST", "").strip() or DEFAULT_API_HOST,
         api_port=api_port,
@@ -182,10 +201,25 @@ def build_use_cases(
     reactions: NuggetReactions,
     reader: NuggetReader,
     knowledge_channel_ids: frozenset[int],
+    moderator_channel_ids: frozenset[int],
+    client: KnowledgeClient | None = None,
 ) -> tuple[DiscordUseCases, ApiUseCases]:
-    """Wire the use cases to the driven adapters: commands to the write side, queries to the read side."""
+    """Wire the use cases to the driven adapters: commands to the write side, queries to the read side.
+
+    With the Discord client, every submitted nugget, from /contribute or from
+    the API, also gets a review card in its server's moderator channel. Tests
+    leave it out.
+    """
     list_knowledge_channels = ListKnowledgeChannels(
         platform=platform, knowledge_channel_ids=knowledge_channel_ids
+    )
+    submit_nugget: SubmitNuggetUseCase = SubmitNugget(
+        platform=platform, nuggets=nuggets, knowledge_channel_ids=knowledge_channel_ids
+    )
+    if client is not None:
+        submit_nugget = PostReviewCards(submit_nugget, client)
+    review_nugget = ReviewNugget(
+        platform=platform, nuggets=nuggets, moderator_channel_ids=moderator_channel_ids
     )
     discord_use_cases = DiscordUseCases(
         show_next_nugget=ShowNextNugget(
@@ -195,17 +229,23 @@ def build_use_cases(
             knowledge_channel_ids=knowledge_channel_ids,
         ),
         react_to_nugget=ReactToNugget(views=views, reactions=reactions),
+        submit_nugget=submit_nugget,
+        review_nugget=review_nugget,
         get_nugget_card=GetNuggetCard(reader=reader),
         list_knowledge_channels=list_knowledge_channels,
+        get_review_card=GetReviewCard(
+            platform=platform, reader=reader, moderator_channel_ids=moderator_channel_ids
+        ),
     )
     api_use_cases = ApiUseCases(
-        submit_nugget=SubmitNugget(
-            platform=platform, nuggets=nuggets, knowledge_channel_ids=knowledge_channel_ids
-        ),
-        review_nugget=ReviewNugget(platform=platform, nuggets=nuggets),
+        submit_nugget=submit_nugget,
+        review_nugget=review_nugget,
         list_knowledge_channels=list_knowledge_channels,
         list_channel_nuggets=ListChannelNuggets(
-            platform=platform, reader=reader, knowledge_channel_ids=knowledge_channel_ids
+            platform=platform,
+            reader=reader,
+            knowledge_channel_ids=knowledge_channel_ids,
+            moderator_channel_ids=moderator_channel_ids,
         ),
         list_my_nuggets=ListMyNuggets(reader=reader),
     )
@@ -220,7 +260,10 @@ async def run(settings: Settings) -> None:
         reader = await SqliteNuggetReader.open(settings.database_path)
         cleanup.push_async_callback(reader.close)
 
-        client = KnowledgeClient(knowledge_channel_ids=settings.knowledge_channel_ids)
+        client = KnowledgeClient(
+            knowledge_channel_ids=settings.knowledge_channel_ids,
+            moderator_channel_ids=settings.moderator_channel_ids,
+        )
         discord_use_cases, api_use_cases = build_use_cases(
             platform=DiscordChatPlatform(client),
             nuggets=SqlAlchemyNuggetRepository(database.sessions),
@@ -228,6 +271,8 @@ async def run(settings: Settings) -> None:
             reactions=SqlAlchemyNuggetReactions(database.sessions),
             reader=reader,
             knowledge_channel_ids=settings.knowledge_channel_ids,
+            moderator_channel_ids=settings.moderator_channel_ids,
+            client=client,
         )
         client.use_cases = discord_use_cases
 

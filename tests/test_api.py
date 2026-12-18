@@ -13,6 +13,7 @@ from tests.fakes import (
     GUILD_ID,
     HIDDEN_CHANNEL_ID,
     KNOWLEDGE_CHANNEL_IDS,
+    MODERATOR_CHANNEL_IDS,
     MEMBER_ID,
     OTHER_CHANNEL_ID,
     PLAIN_CHANNEL_ID,
@@ -57,6 +58,7 @@ def api(platform, store, authenticator, bot):
         reactions=store,
         reader=store,
         knowledge_channel_ids=KNOWLEDGE_CHANNEL_IDS,
+        moderator_channel_ids=MODERATOR_CHANNEL_IDS,
     )
     app = create_app(api_use_cases, authenticator, is_bot_ready=lambda: bot.ready)
     with TestClient(app) as client:

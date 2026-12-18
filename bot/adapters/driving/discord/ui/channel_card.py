@@ -46,10 +46,12 @@ NEEDED_PERMISSIONS = {
 }
 
 
-def missing_permissions(channel: discord.TextChannel) -> list[str]:
+def missing_permissions(
+    channel: discord.TextChannel, needed: dict[str, str] = NEEDED_PERMISSIONS
+) -> list[str]:
     """The permissions the bot lacks in the channel to post there (the card, the /learn hint)."""
     granted = channel.permissions_for(channel.guild.me)
-    return [name for flag, name in NEEDED_PERMISSIONS.items() if not getattr(granted, flag)]
+    return [name for flag, name in needed.items() if not getattr(granted, flag)]
 
 
 def card_embed() -> discord.Embed:

@@ -54,6 +54,27 @@ def test_reads_env_by_default(tmp_path):
     assert (settings.database_path, settings.api_port) == (Path("bot.db"), DEFAULT_API_PORT)
 
 
+@pytest.mark.parametrize(("line", "expected"), [("", set()), ("MODERATOR_CHANNEL_IDS=\n", set()), ("MODERATOR_CHANNEL_IDS=7, 8\n", {7, 8})])
+def test_moderator_channels_are_optional(tmp_path, line, expected):
+    write(tmp_path, ".env", REAL + line)
+
+    assert load_settings(environ={}, directory=tmp_path).moderator_channel_ids == frozenset(expected)
+
+
+def test_moderator_channels_must_be_channel_ids(tmp_path):
+    write(tmp_path, ".env", REAL + "MODERATOR_CHANNEL_IDS=moderators\n")
+
+    with pytest.raises(SystemExit, match="MODERATOR_CHANNEL_IDS must list"):
+        load_settings(environ={}, directory=tmp_path)
+
+
+def test_a_knowledge_channel_cannot_be_a_moderator_channel(tmp_path):
+    write(tmp_path, ".env", REAL + "MODERATOR_CHANNEL_IDS=7,2\n")
+
+    with pytest.raises(SystemExit, match="Channel 2 is in both"):
+        load_settings(environ={}, directory=tmp_path)
+
+
 def test_environment_variables_win_over_the_file(tmp_path):
     write(tmp_path, ".env", REAL + "API_PORT=9000\n")
 

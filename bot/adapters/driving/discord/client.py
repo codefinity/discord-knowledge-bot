@@ -6,9 +6,11 @@ import discord
 from discord import app_commands
 
 from bot.adapters.driving.discord.ui.channel_card import ChannelCards
+from bot.adapters.driving.discord.ui.contribute import CardButton, SentDrafts, contribute_command
 from bot.adapters.driving.discord.ui.learn import LearnButton, ReactionButton, learn_command, send_welcome
 from bot.adapters.driving.discord.ui.learn_hint import LearnHints
 from bot.adapters.driving.discord.ui.messages import report_failure
+from bot.adapters.driving.discord.ui.review import ReviewButton, check_moderator_channels
 from bot.adapters.driving.discord.use_cases import DiscordUseCases
 from bot.core.ports.driving.queries.learning import ListKnowledgeChannelsRequest
 
@@ -16,7 +18,9 @@ log = logging.getLogger(__name__)
 
 
 class KnowledgeClient(discord.Client):
-    def __init__(self, *, knowledge_channel_ids: frozenset[int]) -> None:
+    def __init__(
+        self, *, knowledge_channel_ids: frozenset[int], moderator_channel_ids: frozenset[int]
+    ) -> None:
         intents = discord.Intents.none()
         intents.guilds = True  # servers and their channels
         # That a message was posted in a knowledge channel, so that the card
@@ -28,11 +32,16 @@ class KnowledgeClient(discord.Client):
         intents.members = True
         super().__init__(intents=intents)
         self.knowledge_channel_ids = knowledge_channel_ids
+        # Where each server's moderators review contributions (ui/review.py).
+        self.moderator_channel_ids = moderator_channel_ids
         self.tree = app_commands.CommandTree(self)
         self.tree.add_command(learn_command)
+        self.tree.add_command(contribute_command)
         self.tree.error(self._on_app_command_error)
         self.channel_cards = ChannelCards()
         self.learn_hints = LearnHints()
+        # The /contribute cards already submitted, so a second click doesn't submit them again.
+        self.sent_drafts = SentDrafts()
         self._use_cases: DiscordUseCases | None = None
 
     # The use cases need a ChatPlatform, which needs this client, so main.py
@@ -48,11 +57,13 @@ class KnowledgeClient(discord.Client):
         self._use_cases = use_cases
 
     async def setup_hook(self) -> None:
-        # Handle clicks on every Learn, Next, Like and Dislike button, in
-        # servers and in direct messages, including those sent before a restart.
-        self.add_dynamic_items(LearnButton, ReactionButton)
-        # Register /learn with Discord. It replaces the bot's global commands
-        # with the ones in the tree, so it is safe to run on every start.
+        # Handle clicks on every button (Learn, Next, Like, Dislike, the
+        # /contribute card's, Approve and Reject), in servers and in direct
+        # messages, including those sent before a restart.
+        self.add_dynamic_items(LearnButton, ReactionButton, CardButton, ReviewButton)
+        # Register /learn and /contribute with Discord. It replaces the bot's
+        # global commands with the ones in the tree, so it is safe to run on
+        # every start.
         commands = await self.tree.sync()
         # The hint names /learn with its ID, so that members can click it.
         for command in commands:
@@ -72,6 +83,8 @@ class KnowledgeClient(discord.Client):
                     "Knowledge channel %s in KNOWLEDGE_CHANNEL_IDS is not a text channel the bot can see",
                     channel_id,
                 )
+        # Where the review cards of contributions go.
+        check_moderator_channels(self)
 
     async def on_message(self, message: discord.Message) -> None:
         # The bot's own card is the newest message after it posts it; anyone

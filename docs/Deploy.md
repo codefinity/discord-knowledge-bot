@@ -91,7 +91,7 @@ chmod 600 .env
 nano .env
 ```
 
-Fill in `DISCORD_TOKEN` and `KNOWLEDGE_CHANNEL_IDS`, as described in [Configure](Configure.md#4-fill-in-the-env-file).
+Fill in `DISCORD_TOKEN`, `KNOWLEDGE_CHANNEL_IDS` and `MODERATOR_CHANNEL_IDS`, as described in [Configure](Configure.md#5-fill-in-the-env-file).
 
 Also set `DATABASE_PATH=/opt/knowledgebot/bot.db`. This keeps the database outside the `app` folder, so it is safe when you replace the code. Leave `API_HOST` and `API_PORT` out: the API then listens on `127.0.0.1:8000`, where only nginx can reach it.
 
@@ -101,7 +101,7 @@ Also set `DATABASE_PATH=/opt/knowledgebot/bot.db`. This keeps the database outsi
 .venv/bin/python main.py
 ```
 
-When the bot logs `Serving knowledge channel '<name>' in '<server>'` for each knowledge channel, type `/learn` in one of them in Discord. The bot should answer that there's no new nugget for you (there are none yet), visible only to you.
+When the bot logs `Serving knowledge channel '<name>' in '<server>'` for each knowledge channel, and `Moderators review contributions in '<name>' in '<server>'` for each moderator channel, type `/learn` in one of them in Discord. The bot should answer that there's no new nugget for you (there are none yet), visible only to you.
 
 Press **Ctrl+C** to stop the bot, then type `exit` to leave the bot user's shell.
 
@@ -240,13 +240,14 @@ Copy `bot-backup.db` somewhere off the server. Don't copy `bot.db` by itself whi
 
 | Problem | Cause and fix |
 |---|---|
-| `systemctl status` shows the service restarting again and again | The bot stops at start-up when a setting is wrong. Find the reason with `journalctl -u knowledgebot -n 50`, then see [Check the settings](Configure.md#6-check-the-settings). |
+| `systemctl status` shows the service restarting again and again | The bot stops at start-up when a setting is wrong. Find the reason with `journalctl -u knowledgebot -n 50`, then see [Check the settings](Configure.md#7-check-the-settings). |
 | `systemctl status` shows `status=200/CHDIR` | The service can't enter its `WorkingDirectory`. The code must be in `/opt/knowledgebot/app`, as in step 3: the service file's `ProtectHome=yes` hides `/home` from the service. |
 | `systemctl status` shows `status=203/EXEC` | The service can't run `.venv/bin/python`. Usually `uv python install` and `uv sync` were run as another user. Delete `.venv` and repeat step 4 in the bot user's shell. |
 | The log says `Turn on the Server Members Intent` | Turn it on in the Developer Portal (Configure, step 1.5), then restart the service. |
 | The log says `is not a text channel the bot can see` | One of the IDs in `KNOWLEDGE_CHANNEL_IDS` is wrong, or is for a voice channel, thread or forum, or the bot isn't in that server. |
-| `/learn` doesn't appear in Discord | The bot was invited without the `applications.commands` scope. Open the invite link from Configure, step 2, again. Then restart your Discord app. |
+| `/learn` or `/contribute` doesn't appear in Discord | The bot was invited without the `applications.commands` scope. Open the invite link from Configure, step 2, again. Then restart your Discord app. |
 | No card with a Learn button in a knowledge channel | The log shows `Can't keep the Learn card ...` with the permissions to allow for the bot in that channel (see [Configure](Configure.md#2-invite-the-bot-to-your-server)). Restart the bot after allowing them. |
+| No review card in the moderator channel after `/contribute` | The log says why when the bot starts (see the moderator channel's messages in [Configure](Configure.md#7-check-the-settings)): usually the bot wasn't added to the private channel, or `@everyone` can see it. The nugget is saved anyway, and waits for review. |
 | New members get no welcome card | The log shows `does not accept DMs` for members who block direct messages from the server. If nothing is logged, check that the Server Members Intent is on, and that the member can see at least one knowledge channel. |
 | The API answers `502 Bad Gateway` | The bot isn't running, or listens on another port than nginx expects. Check `systemctl status knowledgebot` and `API_PORT`. |
 | The API answers `503` | The bot is still connecting to Discord, which takes a few seconds after a start. If it lasts, the log shows why. |

@@ -21,6 +21,7 @@ Then fill in:
 |---|---|
 | `DISCORD_TOKEN` | The bot's token: the same as in `.env`, or a test bot's. |
 | `KNOWLEDGE_CHANNEL_IDS` | The knowledge channels to try, separated by commas: the same as in `.env`, or some of them, or a test server's. |
+| `MODERATOR_CHANNEL_IDS` | The moderator channel, where review cards appear: the same as in `.env`, or a private channel of your own to keep test cards out of the moderators' way (see [Configure](Configure.md#4-create-the-moderator-channel)). |
 | `DATABASE_PATH` | Leave it commented out. The dev profile then uses `bot-dev.db`. Any file will do except the database that `.env` uses. |
 | `API_PORT` | Leave it out, for `8000`. |
 
@@ -29,6 +30,7 @@ For example:
 ```sh
 DISCORD_TOKEN=your-bot-token
 KNOWLEDGE_CHANNEL_IDS=123456789012345678,234567890123456789
+MODERATOR_CHANNEL_IDS=345678901234567890
 ```
 
 Git ignores `.env.dev`, as it does `.env`, so the token stays on your computer.
@@ -78,6 +80,7 @@ To stop it, press **Ctrl+C** in the terminal, or **Shift+F5** in VS Code. Restar
 
 - Open a knowledge channel. Its newest message is the bot's card, **Learn something new**. Click **Learn**, or type `/learn`: the bot shows you a nugget, only to you, with Like, Dislike and Next nugget buttons.
 - Post a message in the channel. The bot replies at once with the `/learn` hint, which disappears after 2 minutes. About 10 seconds after the last message, the card moves below them. You get the hint again in that channel only after 24 hours, or after the bot restarts.
+- Type `/contribute` in a knowledge channel. On the card that appears, click **Contribute**, fill in the form and send it, then click **Submit**. The card turns green, and the review card appears in the moderator channel. Click **Approve**: the card turns green, and the nugget is in the dev database's nuggets for that channel. Click **Learn** to be shown it (after the seeded nuggets, which come first). The nugget is in `bot-dev.db` only; the real bot never shows it.
 - To see the **welcome card**, a member has to join the server. Use a second Discord account:
   1. Right-click the server and choose **Invite People** to get an invite link.
   2. Join with the second account. The bot sends it the welcome card as a direct message.
@@ -133,6 +136,7 @@ Without `--profile`, the bot reads `.env`, as on the server.
 | `There is no .env.dev file for the dev profile. ...` | Do step 1. The file must be in the project folder, beside `main.py`. |
 | `.env.dev uses the same database as .env ...` | Remove `DATABASE_PATH` from `.env.dev`. |
 | `Knowledge channel <ID> in KNOWLEDGE_CHANNEL_IDS is not a text channel the bot can see` | Check the ID, and that the bot in `.env.dev` is in that channel's server. |
+| `Moderator channel ...` or `... has no moderator channel` | See the moderator channel's messages in [Configure](Configure.md#7-check-the-settings). |
 | `The bot can't see channel <ID>. ...` (seeding) | The bot in `.env.dev` isn't in the server of a channel in the file. Pass `--channel` with channels it can see, as in step 2. |
 | `[Errno 10048]` (Windows) or `[Errno 98] ... address already in use` | Another program, or the real bot, uses the API's port. Stop it, or set another `API_PORT` in `.env.dev`. |
 | Members get two welcome cards, or a copy of the bot logs that an interaction was already acknowledged | Two copies of the bot run with the same token. Stop one. |

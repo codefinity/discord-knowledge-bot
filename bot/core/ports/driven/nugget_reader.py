@@ -21,6 +21,10 @@ class NuggetReader(ABC):
         """
 
     @abstractmethod
+    async def get_summary(self, nugget_id: int) -> NuggetSummary | None:
+        """Return the nugget with its review and reactions, or None if there is no such nugget."""
+
+    @abstractmethod
     async def list_for_channel(
         self, channel_id: int, status: NuggetStatus | None = None
     ) -> list[NuggetSummary]:
