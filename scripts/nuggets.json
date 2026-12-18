@@ -1,0 +1,94 @@
+[
+  {
+    "label": "Philosophy",
+    "channel_id": "1583410980711305226",
+    "nuggets": [
+      {
+        "title": "The unexamined life is not worth living",
+        "body": "At his trial in Athens in 399 BCE, Socrates told the jury that \"the unexamined life is not worth living for a human being\" (Plato, *Apology* 38a). He had been charged with corrupting the young by questioning everyone's beliefs, and he refused to stop, even to save his life.\n\nHis point: a life run on habits and opinions you have never questioned is not fully your own. Ask yourself *why* you believe what you believe."
+      },
+      {
+        "title": "Plato's Allegory of the Cave",
+        "body": "In *Republic* Book VII, Plato imagines prisoners chained in a cave since birth, seeing only shadows cast on a wall. They take the shadows for reality. One prisoner is freed, sees the fire behind them and then, painfully, the sun outside. When he returns to tell the others, they mock him and refuse to believe him.\n\nPlato uses the story to describe education: turning the mind from appearances toward what is real, and how hard and unwelcome that turn can be."
+      },
+      {
+        "title": "Aristotle's golden mean",
+        "body": "In the *Nicomachean Ethics*, Aristotle argues that a virtue is a mean between two vices, one of excess and one of deficiency. Courage lies between cowardice and recklessness; generosity between stinginess and wastefulness.\n\nThe mean is not a mathematical midpoint. It is \"relative to us\": the right amount, at the right time, toward the right people, for the right reason. Aristotle thought we find it through practice, the way we learn a craft."
+      },
+      {
+        "title": "I think, therefore I am",
+        "body": "René Descartes set out to doubt everything that could possibly be doubted: his senses, the outside world, even mathematics, in case an evil demon was deceiving him. One thing survived: while he was doubting, he was thinking, and to think, he had to exist.\n\nHe wrote it in French in the *Discourse on the Method* (1637), \"je pense, donc je suis\", and in Latin, *cogito, ergo sum*, in the *Principles of Philosophy* (1644). It became the foundation on which he tried to rebuild knowledge."
+      },
+      {
+        "title": "Hume's problem of induction",
+        "body": "We expect the sun to rise tomorrow because it always has. David Hume asked what justifies that step from the past to the future. Not logic: as he wrote in his *Enquiry* (1748), \"that the sun will not rise to-morrow is no less intelligible a proposition\" than that it will. And not experience: arguing that induction has worked before assumes the very thing in question.\n\nHume concluded that we rely on induction out of custom and habit, not reason. Philosophers still debate how to answer him."
+      },
+      {
+        "title": "Kant's categorical imperative",
+        "body": "Immanuel Kant held that morality rests on a command that binds everyone, whatever their wishes. In the *Groundwork of the Metaphysics of Morals* (1785) he states it in several forms. Two of the best known:\n\n- Act only according to a rule that you could will to become a universal law.\n- Treat humanity, in yourself and in others, always as an end and never merely as a means.\n\nLying to get a loan fails the test: if everyone did it, promises would mean nothing, and the lie would no longer work."
+      },
+      {
+        "title": "Occam's razor",
+        "body": "When two explanations account for the facts equally well, prefer the one that assumes less. The principle is named after William of Ockham, a 14th-century English friar, who wrote that \"plurality should never be posited without necessity\".\n\nThe famous phrasing, \"entities should not be multiplied beyond necessity\", came later and is not found in his works. The razor is a rule of thumb for choosing between theories, not a proof that the simplest one is true."
+      },
+      {
+        "title": "The Ship of Theseus",
+        "body": "Plutarch tells of the ship of the hero Theseus, kept by the Athenians for generations. As its planks rotted, they were replaced one by one, until none of the original wood remained. Is it still the same ship?\n\nThomas Hobbes added a twist: suppose someone collected the old planks and rebuilt the ship from them. Which of the two is the ship of Theseus? The puzzle asks what makes something, or someone, the same thing over time, a question that applies to us too, as our bodies renew themselves over the years."
+      },
+      {
+        "title": "The Stoic dichotomy of control",
+        "body": "The *Enchiridion* of Epictetus, a Stoic teacher who was born a slave, opens: \"Some things are within our power, while others are not.\" Our judgments, intentions and actions are up to us; our body, reputation, possessions and what other people do are not.\n\nThe Stoics taught that much of our suffering comes from treating what we can't control as if we could. Put your effort into your own choices, and meet the rest with acceptance."
+      },
+      {
+        "title": "The trolley problem",
+        "body": "A runaway trolley will kill five people on the track. You can pull a lever to send it onto a side track, where it will kill one person instead. Should you? Most people say yes.\n\nNow you are on a footbridge, and the only way to stop the trolley is to push a large man off it, killing him and saving the five. Most people say no, though the numbers are the same. Philippa Foot posed the original case in 1967; Judith Jarvis Thomson named the problem and added variants such as the footbridge. Why the two cases feel so different is still debated."
+      }
+    ]
+  },
+  {
+    "label": "Psychology",
+    "channel_id": "1583411250690523136",
+    "nuggets": [
+      {
+        "title": "The forgetting curve",
+        "body": "In the 1880s, Hermann Ebbinghaus memorized lists of nonsense syllables and tested himself at intervals. He found that forgetting is fastest at first: much of what he learned was gone within a day, and then the loss slowed down. He published the results in *Memory* (1885).\n\nHe also found the remedy: reviewing material at spaced intervals makes it last far longer than cramming it in one session. This *spacing effect* is one of the most reliable findings in psychology."
+      },
+      {
+        "title": "Cognitive dissonance",
+        "body": "Holding two clashing beliefs, or acting against your beliefs, creates a discomfort Leon Festinger called *cognitive dissonance* (1957). People often ease it by changing their beliefs to fit what they did.\n\nIn a 1959 experiment by Festinger and Carlsmith, students did a boring task and were then paid to tell the next participant it was fun. Those paid $1 later rated the task as more enjoyable than those paid $20: with so little reward, they had to justify the lie to themselves."
+      },
+      {
+        "title": "Confirmation bias",
+        "body": "We tend to look for, notice and remember evidence that supports what we already believe. In Peter Wason's 1960 experiment, people were told that the sequence 2-4-6 fitted a rule, and asked to discover it by proposing other sequences. Most tested sequences that confirmed their guess, such as 8-10-12, and grew confident in rules like \"even numbers going up by two\".\n\nThe actual rule was simply \"any three ascending numbers\". To test an idea well, look for cases that could prove it wrong."
+      },
+      {
+        "title": "The Dunning-Kruger effect",
+        "body": "In 1999, David Dunning and Justin Kruger tested students on logic, grammar and humor. Those who scored in the bottom quarter, around the 12th percentile on average, estimated that they were around the 62nd. The skills needed to do well are often the same skills needed to judge how well you did.\n\nLater researchers argue that part of the effect is a statistical artifact: most people rate themselves above average, and extreme scores drift toward the middle. Most agree, though, that people are poor judges of their own competence."
+      },
+      {
+        "title": "Pavlov's classical conditioning",
+        "body": "Ivan Pavlov was studying digestion in dogs when he noticed that they began to salivate before food arrived, for example at the sight of the assistant who fed them. He then paired a neutral stimulus, such as the sound of a metronome or a buzzer, with food. After repeated pairings, the sound alone made the dogs salivate.\n\nThis is *classical conditioning*: learning to associate a signal with an event. It helps explain why a song, a smell or a place can bring back strong feelings."
+      },
+      {
+        "title": "Why slot machines are so hard to quit",
+        "body": "B. F. Skinner showed that behavior is shaped by its consequences, which he called *operant conditioning*, and compared different schedules of reward. When a reward comes after an unpredictable number of responses, a *variable-ratio schedule*, animals respond quickly and steadily, and keep going long after the rewards stop.\n\nSlot machines, loot boxes and pull-to-refresh feeds all pay out on unpredictable schedules, which is part of why they are so compelling."
+      },
+      {
+        "title": "The magical number seven, or four?",
+        "body": "In 1956, George Miller published \"The Magical Number Seven, Plus or Minus Two\", observing that people can hold about seven items in short-term memory. Later work, notably Nelson Cowan's in 2001, suggests the real limit is closer to four *chunks* when people can't rehearse or group the items.\n\nChunking is the workaround: a phone number is easier to remember as three groups than as ten digits, and experts remember more because they see meaningful patterns where beginners see separate pieces."
+      },
+      {
+        "title": "The bystander effect",
+        "body": "In 1968, John Darley and Bibb Latané had students talk over an intercom, until one of them seemed to have a seizure. Of those who believed they were alone with him, 85% went for help before the seizure ended; of those who believed four others were listening, only 31% did. Responsibility feels diluted in a group.\n\nReal life is more hopeful: a 2019 study of CCTV footage of public conflicts in three countries found that someone intervened in about 9 out of 10 cases. If you need help in a crowd, single out one person and ask them directly."
+      },
+      {
+        "title": "Loss aversion",
+        "body": "Losing $100 feels worse than winning $100 feels good. Daniel Kahneman and Amos Tversky built this into *prospect theory* (1979), and later estimated that losses weigh roughly twice as much as equal gains.\n\nLoss aversion helps explain why people turn down fair coin-flip bets, hold on to falling stocks, and respond more to \"don't lose $50\" than to \"save $50\". Kahneman received the 2002 Nobel Prize in economics in part for this work."
+      },
+      {
+        "title": "Maslow's hierarchy of needs",
+        "body": "In 1943, Abraham Maslow proposed that human needs form a hierarchy: physiological needs, then safety, love and belonging, esteem, and finally *self-actualization*, becoming everything one is capable of becoming. Lower needs, he argued, must be largely met before higher ones motivate us.\n\nThe famous pyramid was drawn by others, not by Maslow, and he said the order is not rigid. Research supports the idea of universal needs more than the strict sequence."
+      }
+    ]
+  }
+]

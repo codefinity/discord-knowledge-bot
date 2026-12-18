@@ -1,0 +1,119 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project status
+
+This is a Discord bot that serves nuggets of knowledge, one knowledge channel at a time, with a REST API to submit nuggets and approve them. It is written in Python. Every feature in `docs/Features.md` is built and tested, but the bot has not yet been run against a live Discord server. The specification lives in `docs/`, and you should read it before you design anything:
+
+- `docs/Features.md`: the behaviour the bot must have, the choices made without asking the user (to confirm), and the open questions.
+- `docs/Architecture.md`: the hexagonal design with CQRS that you must follow.
+- `docs/Technology.md`: the stack (Python, discord.py, FastAPI, uvicorn, httpx, SQLAlchemy, aiosqlite, SQLite, python-dotenv, pytest).
+- `docs/API.md`: the REST API, its authentication and errors.
+- `docs/Documents.md`: the user docs required. They are written: `README.md` (at the root), `docs/Configure.md` (Discord setup, permissions, `.env`), `docs/Install.md` (run locally), `docs/Deploy.md` (systemd and nginx on Ubuntu 20.04.6) and `docs/API.md`. Keep them in step when behaviour, settings, routes or permissions change. The invite link in Configure.md encodes the permissions as the integer 1024 (View Channels) with the scopes `bot applications.commands`.
+
+## Commands
+
+The project is managed with **uv**. Python 3.14 is pinned in `.python-version`, and `pyproject.toml` requires `>=3.14`.
+
+```sh
+uv sync                                    # create .venv and install dependencies
+uv run main.py                             # run the bot and the API (needs a .env file; see .env.example)
+uv run pytest                              # run all tests
+uv run pytest tests/test_learning.py       # run one test file
+uv run pytest -k "never_shown"             # run tests whose names match
+uv add <pkg>                               # add a runtime dependency
+uv add --dev <pkg>                         # add a dev-only dependency
+```
+
+No linter or formatter is configured yet. Tests call use cases with `asyncio.run`; there is no pytest-asyncio.
+
+## Code layout
+
+```
+bot/core/domain/                  nugget.py (Nugget, NewNugget, NuggetStatus, Reaction, Verdict, clean_title,
+                                  clean_body, Nugget.review), errors.py (DomainError types)
+bot/core/ports/driving/commands/  learning.py (ShowNextNugget, ReactToNugget), curation.py (SubmitNugget, ReviewNugget)
+bot/core/ports/driving/queries/   learning.py (GetNuggetCard, ListKnowledgeChannels), curation.py (ListChannelNuggets,
+                                  ListMyNuggets); each with its read models (NuggetCard, KnowledgeChannel, NuggetSummary)
+bot/core/ports/driven/            write side: NuggetRepository, NuggetViews, NuggetReactions; read side: NuggetReader;
+                                  ChatPlatform (Discord channels and MemberAccess)
+bot/core/use_cases/commands/      one folder per command, implementing its port
+bot/core/use_cases/queries/       one folder per query, implementing its port
+bot/core/use_cases/access.py      require_knowledge_channel, require_viewer, require_approver, is_approver
+bot/adapters/driving/discord/     client.py (events, /learn registration), use_cases.py (DiscordUseCases)
+bot/adapters/driving/discord/ui/  learn.py (welcome card, LearnButton, ReactionButton, nugget card, /learn),
+                                  messages.py (replies; explain() maps every DomainError to text)
+bot/adapters/driving/api/         app.py (create_app, routes), auth.py (DiscordAuthenticator), errors.py (describe() maps
+                                  every DomainError to a status), schemas.py (pydantic bodies), use_cases.py (ApiUseCases)
+bot/adapters/driven/discord/      chat_platform.py (ChatPlatform)
+bot/adapters/driven/sqlalchemy/   WRITE side: database.py (engine, create_all), models.py (THE schema), one module per port
+bot/adapters/driven/sqlite/       READ side: nugget_reader.py (plain SQL over aiosqlite, PRAGMA query_only)
+main.py                           composition root: reads .env, build_use_cases() wires both containers, runs client + API
+scripts/seed_nuggets.py           operator tool (its own composition root): adds scripts/nuggets.json as approved nuggets
+                                  through the write-side repository; skips titles a channel already has; looks up each
+                                  channel's guild and the bot's user ID (recorded as submitter and approver) in Discord
+tests/                            fakes.py + conftest.py (FakeChatPlatform, FakeStore behind all four storage ports);
+                                  use case tests; real-database tests for each side; test_round_trip.py; test_api.py
+                                  (TestClient); test_discord_auth.py (httpx.MockTransport); test_architecture.py
+```
+
+All ports are async ABCs. A new use case is either a command or a query, and needs a driving port in `ports/driving/commands/` or `ports/driving/queries/`, an implementation in `use_cases/commands/<name>/` or `use_cases/queries/<name>/`, a field in `DiscordUseCases` and/or `ApiUseCases`, wiring in `main.build_use_cases`, and its `DomainError` types in `domain/errors.py` with a message in `ui/messages.explain` and a status in `api/errors.describe` (`tests/test_discord_ui.py` fails if one is missing). Driving adapters import only driving ports, request types, read models and domain types, never use case classes, driven ports or driven adapters; only `main.py` does.
+
+## Architecture
+
+`docs/Architecture.md` has the full design. These are the rules that are easiest to break; `tests/test_architecture.py` checks the first four:
+
+- **The core stays pure.** `bot/core/` must not import `discord`, `fastapi`, `starlette`, `httpx`, `uvicorn`, `sqlalchemy`, `aiosqlite` or `sqlite3`. Test use cases with the fakes in `tests/fakes.py`.
+- **CQRS, by the user's choice: SQLAlchemy for the write side, plain SQL for the read side.** Commands use only the write ports (`NuggetRepository`, `NuggetViews`, `NuggetReactions`), implemented with the SQLAlchemy ORM in `adapters/driven/sqlalchemy/`. Queries use only `NuggetReader`, implemented with hand-written SQL over aiosqlite in `adapters/driven/sqlite/`, and `ChatPlatform`. Don't use SQLAlchemy in the read side or raw SQL in the write side.
+- **Commands return at most an ID; queries return read models.** `ShowNextNugget` returns the nugget's ID and the UI then asks `GetNuggetCard` for the card. Queries never return domain entities and never change anything; the read connection is `PRAGMA query_only`.
+- **Driving adapters call the core only through driving ports.** There are two: Discord and the API. They share use case instances, built once in `main.build_use_cases`.
+- **The write side owns the schema.** The tables are the models in `adapters/driven/sqlalchemy/models.py`; `Database.open` runs `create_all`, which adds missing tables but never alters existing ones. When you change a table, change the read side's SQL too (`tests/test_sqlite_nugget_reader.py` runs it against the models' tables), and remember that existing databases are not migrated: there is no Alembic yet.
+- **One database, two connections.** The SQLAlchemy engine and the reader's aiosqlite connection open the same SQLite file. `database.py` turns on `foreign_keys` and WAL for every write connection. `main.run` opens the write side first, because it creates the tables.
+- **Authorization lives in the use cases, authentication in the API adapter.** `auth.py` only turns a Discord OAuth2 token into a user ID (`GET /oauth2/@me`, accepting only tokens for the bot's own application with `identify`, cached 5 minutes by SHA-256 digest). Whether that user may submit (can see the channel) or approve (Manage Server in the nugget's server) is checked in the use case through `ChatPlatform`, via `use_cases/access.py`. A Discord button proves nothing either: `ShowNextNugget` checks the member can still see the channel.
+- **Discord owns servers, channels, members and permissions.** Ask `ChatPlatform` each time; don't copy them into the database.
+- **`main.py` is the composition root.** It is the only place that reads `.env` and chooses the adapters. The `ChatPlatform` needs the client, so `main.py` creates the client first and then sets `client.use_cases`. `serve()` runs the client and uvicorn on one loop and stops the other when one ends.
+
+## Domain rules (from `docs/Features.md`)
+
+- **Knowledge channels** are the text channels whose IDs are in `.env` (`KNOWLEDGE_CHANNEL_IDS`), possibly in several servers. Each nugget belongs to one, and stores its server's ID too (so a review still works if the channel is deleted). Learn, Next and `/learn` show only the nuggets of their channel.
+- **Welcome card** (the user's "private message card when a user joins the channel"): Discord has no event for opening a text channel, and ephemeral messages need an interaction, so the bot DMs the card on `on_member_join`, or on `on_member_update` when `pending` turns False (rules screening/onboarding). One Learn button per knowledge channel the member can see (`ListKnowledgeChannels` with `guild_id`), max 25. `/learn` covers use inside a channel (and a thread's parent channel). This interpretation is listed in Features.md for the user to confirm.
+- **Never twice:** `ShowNextNugget` picks the first approved nugget of the channel, by ID (submission order), not in `nugget_views` for that user, and records it. `record_shown` returns False when the row already exists (two clicks at once), and the use case loops; each pass records the nugget it picked, so the loop ends.
+- **Reactions:** one per (user, nugget), replaced by a new one (`record_reaction` upserts and retries once on an IntegrityError race). Only for nuggets shown to the user: checked in `ReactToNugget`, and by the composite foreign key `nugget_reactions(user_id, nugget_id) -> nugget_views`.
+- **Review:** approvers are members with Manage Server (or Administrator) in the nugget's server (`is_approver`). Pending -> approved or rejected, final (`Nugget.review` raises `NuggetNotPending`). `save_review` is one `UPDATE ... WHERE status = 'pending'`, so of two approvers acting at once the first wins and the second gets `NuggetNotPending` with the stored status.
+- **Text limits:** title 1-256 characters on one line (`clean_title` collapses whitespace), body 1-4000 characters (`clean_body` strips only the ends). They come from Discord's embed limits. The database has matching CHECK constraints.
+
+## discord.py details that matter here
+
+- Every button is a `DynamicItem` (`LearnButton`: `knowledge:learn:<channel_id>`; `ReactionButton`: `knowledge:react:<nugget_id>:<like|dislike>`), registered with `add_dynamic_items` in `setup_hook`. They work in DMs and after restarts.
+- **Do not call `view.stop()` on these views** after sending them. The view store keeps no fully dynamic view anyway, and `ViewStore.remove_view` can pop the DynamicItems' patterns from the store and break every button.
+- discord.py only logs exceptions from a DynamicItem's callback, so each callback catches `Exception` and calls `report_failure`. `/learn` errors go through `tree.error`.
+- `learn()` defers (`thinking=True`, ephemeral in a server, not in a DM) before calling the core; `react()` defers the component update and then edits the card with `edit_original_response`.
+- `tree.sync()` runs in `setup_hook` on every start; it replaces the bot's global commands, so it is idempotent.
+- Intents: `guilds` and `members`. **Members is privileged** and must be turned on in the Developer Portal; without it discord.py raises `PrivilegedIntentsRequired`, which `main.main` turns into a message. `DiscordChatPlatform` uses the member cache and falls back to `fetch_member`.
+- Guild permissions: `member.guild_permissions.manage_guild` (True for the owner and Administrators); channel visibility: `channel.permissions_for(member).view_channel`. Only `discord.TextChannel` counts as a knowledge channel (announcement channels included; threads, forums and voice channels not).
+- The bot needs only View Channels: interaction replies and DMs need no Send Messages or Embed Links.
+
+## API details that matter here
+
+- FastAPI app built by `create_app(use_cases, authenticator, is_bot_ready=client.is_ready)`. Until the client is ready every authenticated route answers 503, because channel and member checks would wrongly refuse. `/health` needs no token.
+- Snowflakes go out as strings (`schemas.Snowflake`), come in as strings or numbers.
+- `DomainError` -> JSON `{"detail", "error"}` via `errors.domain_error_handler`; 401 and 503 come from the `current_user` dependency.
+- uvicorn runs with `log_config=None`, so it logs through the logging that `discord.utils.setup_logging()` sets up. Ctrl+C is caught by uvicorn, which ends `server.serve()`; `serve()` then closes the client.
+- FastAPI's TestClient needs `httpx2` (a dev dependency); the runtime authenticator uses `httpx`.
+
+## Database schema
+
+Defined in `bot/adapters/driven/sqlalchemy/models.py`, created by `Database.open`:
+
+- `nuggets`: `id` INTEGER PK, `guild_id`, `channel_id`, `title`, `body`, `status` ('pending'/'approved'/'rejected'), `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`. CHECKs on status, lengths, and that reviewer and review time are set exactly when not pending. Indexes on (`channel_id`, `status`) and `submitted_by`.
+- `nugget_views`: PK (`user_id`, `nugget_id`), FK to `nuggets`, `shown_at`. Index on `nugget_id`.
+- `nugget_reactions`: PK (`user_id`, `nugget_id`), FK (`user_id`, `nugget_id`) to `nugget_views`, `reaction` ('like'/'dislike'), `reacted_at`. Index on `nugget_id`.
+
+Discord IDs are BIGINT. Every time is UTC from the database's `CURRENT_TIMESTAMP` (set explicitly on update, for `reviewed_at` and `reacted_at`), stored by SQLite as text like `2026-12-18 09:30:00`; the read side parses it with `datetime.fromisoformat` and attaches UTC. Rows are never deleted.
+
+## Configuration and deployment
+
+- Settings come from `.env` (ignored by git): `DISCORD_TOKEN`, `KNOWLEDGE_CHANNEL_IDS` (comma-separated; `main.parse_channel_ids`), and optionally `DATABASE_PATH` (default `bot.db`), `API_HOST` (default `127.0.0.1`) and `API_PORT` (default 8000; `main.parse_port`). `.env.example` documents them.
+- API callers send Discord tokens, so the API must only be exposed through HTTPS: Deploy.md puts nginx with certbot in front of `127.0.0.1:8000`.
+- The deployment target is **Ubuntu 20.04.6 LTS**. Its system Python is 3.8, so Deploy.md provisions Python 3.14 through uv (`uv python install`), not apt.
