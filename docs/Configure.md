@@ -19,12 +19,21 @@ You need the **Manage Server** permission on the server.
 Open this link, with your Application ID in place of `APPLICATION_ID`:
 
 ```
-https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=1024
+https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=84992
 ```
 
 Choose your server and click **Authorize**. If you will have knowledge channels in several servers, open the link once for each server.
 
-The link asks for one permission, **View Channels** (the number 1024 at its end), and the `applications.commands` scope, which lets the bot add `/learn`. The bot needs nothing more: its replies to `/learn` and to its buttons are answers to the member's own interaction, and the welcome card is a direct message, so it never posts in your channels. Don't give it **Administrator**.
+The link asks for four permissions (the number 84992 at its end) and the `applications.commands` scope, which lets the bot add `/learn`:
+
+- **View Channels**, to work in the knowledge channels.
+- **Send Messages**, **Embed Links** and **Read Message History**, for the card with a Learn button that the bot keeps as the newest message of each knowledge channel, and for the short `/learn` hint it replies with when a member writes there. It looks through the channel's recent messages to find its card again after a restart, and needs Read Message History to reply to a message.
+
+The bot needs nothing more: everything else it shows is an answer to a member's own interaction, or a direct message. It never posts anything but its card and the `/learn` hint in your channels. Don't give it **Administrator**. It doesn't need the **Message Content Intent** either: it notices that a member wrote, without reading what.
+
+If you invited the bot with an older link that asked only for View Channels, open the link above again and click **Authorize** to add the other three. Or allow them for the bot in each knowledge channel (**Edit Channel > Permissions**).
+
+To keep a knowledge channel for nuggets only, turn off **Send Messages** for `@everyone` in it, and leave it on for the bot. The card then never has to move, and nobody needs the `/learn` hint.
 
 ## 3. Choose the knowledge channels
 
@@ -84,6 +93,8 @@ Once the bot is connected, it logs one of these for each knowledge channel:
 
 - `Serving knowledge channel '<name>' in '<server>'`: that channel is set up.
 - `Knowledge channel <ID> in KNOWLEDGE_CHANNEL_IDS is not a text channel the bot can see`: the ID is for a channel that is not a text channel, or that is in a server the bot isn't in. The other channels still work.
+
+If the bot can't post the card in a knowledge channel, it logs `Can't keep the Learn card in knowledge channel '<name>' (<ID>): give the bot <permissions> there.` Allow those permissions for the bot in that channel, as in step 2, and restart the bot. Members can still use `/learn` meanwhile.
 
 `/learn` can take a minute to appear in Discord the first time. If it doesn't, restart your Discord app (Ctrl+R on a computer).
 

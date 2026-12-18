@@ -246,6 +246,7 @@ Copy `bot-backup.db` somewhere off the server. Don't copy `bot.db` by itself whi
 | The log says `Turn on the Server Members Intent` | Turn it on in the Developer Portal (Configure, step 1.5), then restart the service. |
 | The log says `is not a text channel the bot can see` | One of the IDs in `KNOWLEDGE_CHANNEL_IDS` is wrong, or is for a voice channel, thread or forum, or the bot isn't in that server. |
 | `/learn` doesn't appear in Discord | The bot was invited without the `applications.commands` scope. Open the invite link from Configure, step 2, again. Then restart your Discord app. |
+| No card with a Learn button in a knowledge channel | The log shows `Can't keep the Learn card ...` with the permissions to allow for the bot in that channel (see [Configure](Configure.md#2-invite-the-bot-to-your-server)). Restart the bot after allowing them. |
 | New members get no welcome card | The log shows `does not accept DMs` for members who block direct messages from the server. If nothing is logged, check that the Server Members Intent is on, and that the member can see at least one knowledge channel. |
 | The API answers `502 Bad Gateway` | The bot isn't running, or listens on another port than nginx expects. Check `systemctl status knowledgebot` and `API_PORT`. |
 | The API answers `503` | The bot is still connecting to Discord, which takes a few seconds after a start. If it lasts, the log shows why. |

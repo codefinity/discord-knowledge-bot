@@ -5,7 +5,9 @@ import logging
 import discord
 from discord import app_commands
 
+from bot.adapters.driving.discord.ui.channel_card import ChannelCards
 from bot.adapters.driving.discord.ui.learn import LearnButton, ReactionButton, learn_command, send_welcome
+from bot.adapters.driving.discord.ui.learn_hint import LearnHints
 from bot.adapters.driving.discord.ui.messages import report_failure
 from bot.adapters.driving.discord.use_cases import DiscordUseCases
 from bot.core.ports.driving.queries.learning import ListKnowledgeChannelsRequest
@@ -17,6 +19,10 @@ class KnowledgeClient(discord.Client):
     def __init__(self, *, knowledge_channel_ids: frozenset[int]) -> None:
         intents = discord.Intents.none()
         intents.guilds = True  # servers and their channels
+        # That a message was posted in a knowledge channel, so that the card
+        # moves below it and its author gets the /learn hint. Not its text:
+        # that is the privileged Message Content, which the bot doesn't need.
+        intents.guild_messages = True
         # Privileged (turned on in the Developer Portal): members joining the
         # server, and every member's roles, to check what they can see.
         intents.members = True
@@ -25,6 +31,8 @@ class KnowledgeClient(discord.Client):
         self.tree = app_commands.CommandTree(self)
         self.tree.add_command(learn_command)
         self.tree.error(self._on_app_command_error)
+        self.channel_cards = ChannelCards()
+        self.learn_hints = LearnHints()
         self._use_cases: DiscordUseCases | None = None
 
     # The use cases need a ChatPlatform, which needs this client, so main.py
@@ -45,18 +53,39 @@ class KnowledgeClient(discord.Client):
         self.add_dynamic_items(LearnButton, ReactionButton)
         # Register /learn with Discord. It replaces the bot's global commands
         # with the ones in the tree, so it is safe to run on every start.
-        await self.tree.sync()
+        commands = await self.tree.sync()
+        # The hint names /learn with its ID, so that members can click it.
+        for command in commands:
+            if command.name == learn_command.name:
+                self.learn_hints.learn_command = command.mention
 
     async def on_ready(self) -> None:
+        # Also called after Discord drops the connection and the bot reconnects.
         for channel_id in sorted(self.knowledge_channel_ids):
             channel = self.get_channel(channel_id)
             if isinstance(channel, discord.TextChannel):
                 log.info("Serving knowledge channel %r in %r", channel.name, channel.guild.name)
+                # The card members see when they open the channel (feature 1).
+                await self.channel_cards.refresh(channel)
             else:
                 log.error(
                     "Knowledge channel %s in KNOWLEDGE_CHANNEL_IDS is not a text channel the bot can see",
                     channel_id,
                 )
+
+    async def on_message(self, message: discord.Message) -> None:
+        # The bot's own card is the newest message after it posts it; anyone
+        # else's message pushes it up, so it moves below once the channel is quiet.
+        if self.user is not None and message.author.id == self.user.id:
+            return
+        channel = message.channel
+        if isinstance(channel, discord.TextChannel) and channel.id in self.knowledge_channel_ids:
+            self.channel_cards.message_arrived(channel)
+            await self.learn_hints.offer(message)
+
+    async def close(self) -> None:
+        self.channel_cards.close()
+        await super().close()
 
     async def on_member_join(self, member: discord.Member) -> None:
         # A member who must first pass the server's rules screening or

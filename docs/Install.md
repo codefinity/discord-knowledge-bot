@@ -82,9 +82,10 @@ The bot logs its progress in the terminal. When it is ready, it logs `Uvicorn ru
 
 To check that it works:
 
-1. Submit a nugget and approve it through the API. Open <http://127.0.0.1:8000/docs>, get a token as described in [API](API.md#get-a-token-in-your-browser), and use `POST /nuggets`, then `POST /nuggets/{id}/approve`. To approve, your Discord account needs Manage Server in that server.
-2. In Discord, type `/learn` in that knowledge channel. The bot should show you the nugget, with Like, Dislike and Next nugget buttons.
-3. To see the welcome card, have someone join the server, or leave and rejoin with a second account.
+1. Open a knowledge channel in Discord. Its newest message is the bot's card, **Learn something new**, with a **Learn** button.
+2. Submit a nugget and approve it through the API. Open <http://127.0.0.1:8000/docs>, get a token as described in [API](API.md#get-a-token-in-your-browser), and use `POST /nuggets`, then `POST /nuggets/{id}/approve`. To approve, your Discord account needs Manage Server in that server.
+3. In that knowledge channel, click **Learn** on the card, or type `/learn`. The bot should show you the nugget, only to you, with Like, Dislike and Next nugget buttons.
+4. To see the welcome card by direct message, have someone join the server, or leave and rejoin with a second account.
 
 The bot creates its database, `bot.db`, in the project folder, unless `DATABASE_PATH` says otherwise.
 

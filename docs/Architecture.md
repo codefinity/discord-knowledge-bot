@@ -21,10 +21,11 @@ There are two, and both call the core only through driving ports. They never imp
 
 - Event handlers (`client.py`):
   - A member joins the server (`on_member_join`), or passes its rules screening (`on_member_update`): send the welcome card.
-  - The bot connects (`on_ready`): log which knowledge channels it can see.
-- UI (`ui/`): the welcome card, the nugget card, their buttons and `/learn` (`ui/learn.py`), and the replies and refusal messages (`ui/messages.py`). Like the event handlers, the UI calls the core only through driving ports.
+  - The bot connects (`on_ready`): log which knowledge channels it can see, and make the card with a Learn button the newest message of each.
+  - A message is posted in a knowledge channel (`on_message`): move the card below it once the channel is quiet, and reply to its author with the `/learn` hint (at most once a day per member and channel).
+- UI (`ui/`): the welcome card, the nugget card, their buttons and `/learn` (`ui/learn.py`), the card in each knowledge channel (`ui/channel_card.py`), the `/learn` hint (`ui/learn_hint.py`), and the replies and refusal messages (`ui/messages.py`). Like the event handlers, the UI calls the core only through driving ports.
 
-Discord only lets a bot send a message one member alone sees (ephemeral) in reply to that member's interaction, and has no event for a member opening a text channel. So the welcome card is a direct message sent when a member joins the server, and `/learn` covers use inside a channel (see Features.md).
+Discord only lets a bot send a message one member alone sees (ephemeral) in reply to that member's interaction, and has no event for a member opening a text channel. So each knowledge channel has a card with a Learn button, kept as its newest message, where members see it when they open the channel; the welcome card is also sent as a direct message when a member joins the server; and `/learn` covers use inside a channel (see Features.md). The channel card calls no use case: it is the same for everyone, and the bot finds it again by its button's custom ID, so nothing about it is stored.
 
 Every button is a `DynamicItem` whose custom ID carries what it acts on (`knowledge:learn:<channel_id>`, `knowledge:react:<nugget_id>:<like|dislike>`), registered in `setup_hook`, so buttons keep working after a restart and in direct messages.
 

@@ -22,9 +22,11 @@ API:
 
 Discord has no event for a member opening or "joining" a text channel, and a bot can only send a message that one member alone sees (an ephemeral message) in reply to that member's own click or command. So:
 
-- When a member **joins the server**, the bot sends them the welcome card as a **direct message**: "Welcome to <server>!", with a **Learn** button for each knowledge channel of that server that they can see (one button, labelled "Learn", if there is only one; at most 25, Discord's limit).
+- **In the channel**: each knowledge channel has a card from the bot, "Learn something new", with a **Learn** button. The bot keeps it as the channel's **newest message**, so members see it as soon as they open the channel. When someone posts in the channel, the card moves below their message once nobody has posted for 10 seconds. The card is the same for everyone; the nugget a member gets by clicking Learn is ephemeral, shown to them alone.
+- **When a member writes in the channel**, the bot replies with a short card: "<member>, you can use /learn in this channel to get a nugget of knowledge from it. Only you will see it, and you're never shown the same nugget twice." `/learn` in it can be clicked. A bot can't answer an ordinary message privately, so the reply is public; it doesn't ping the member, and it deletes itself after 2 minutes. A member gets it at most once per channel every 24 hours, so conversations don't fill up with it (the bot remembers this until it restarts). Bots, webhooks and Discord's own notices (pins, joins) get none.
+- When a member **joins the server**, the bot also sends them a welcome card as a **direct message**: "Welcome to <server>!", with a **Learn** button for each knowledge channel of that server that they can see (one button, labelled "Learn", if there is only one; at most 25, Discord's limit).
 - A member who must first pass the server's rules screening or onboarding gets the card once they have, so the buttons match the channels their new roles let them see.
-- No card is sent if the member can see no knowledge channel, or if the member is a bot. A member who doesn't accept direct messages gets no card; the bot logs it.
+- No direct message is sent if the member can see no knowledge channel, or if the member is a bot. A member who doesn't accept direct messages gets none; the bot logs it.
 - In any knowledge channel, **`/learn`** does what a Learn button does, in an ephemeral reply. It covers members who joined before the bot, and those who don't accept direct messages. In a thread, it uses the channel the thread belongs to.
 
 ### 2. The nugget card
@@ -58,7 +60,8 @@ The API is described in [API.md](API.md).
 
 These were not settled by the request. Each has a sensible default; tell us if you want another.
 
-- **"Joins the channel"** is read as joining the server (see feature 1), with `/learn` for use inside a channel.
+- **"Joins the channel"**: as you asked, the card is shown as soon as a member opens a knowledge channel, as the channel's newest message (see feature 1). Because Discord can't show it to one member alone at that moment, it is the same public card for everyone. New members also get it by direct message when they join the server; tell us if you'd rather drop that.
+- **The /learn hint** is a public reply, deleted after 2 minutes, at most once per member per channel every 24 hours. Alternatives: a direct message instead, another interval, or only for members who have never used Learn in that channel.
 - **Who is an admin**: members with Manage Server in the nugget's server. Alternatives: a role named in `.env`, or Manage Channels on the knowledge channel itself.
 - **Order**: oldest submitted first. Alternatives: random, or newest first.
 - **Changing a reaction** is allowed; the newest one counts.
@@ -68,4 +71,3 @@ These were not settled by the request. Each has a sensible default; tell us if y
 
 - Should approved nuggets be editable or withdrawable, for example to fix a typo?
 - Should a submitter be told (for example by direct message) when their nugget is approved or rejected?
-- Should the bot also post a public card with a Learn button in each knowledge channel, pinned, as another way in?

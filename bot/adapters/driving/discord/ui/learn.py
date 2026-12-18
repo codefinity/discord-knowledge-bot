@@ -2,10 +2,12 @@
 
 Discord has no event for a member opening a text channel, and a bot can only
 send a message one member alone sees in reply to that member's interaction. So
-the bot sends the welcome card as a direct message when a member joins the
-server, with a Learn button for each knowledge channel they can see. In a
-knowledge channel, /learn shows a nugget of that channel, in an ephemeral reply
-that only the member sees.
+each knowledge channel has a card with a Learn button, kept as its newest
+message, where members see it as soon as they open the channel
+(channel_card.py). The bot also sends a welcome card as a direct message when a
+member joins the server, with a Learn button for each knowledge channel they
+can see. Learn, and /learn in a knowledge channel, show a nugget of that
+channel, in an ephemeral reply that only the member sees.
 
 Every button is a DynamicItem whose custom ID carries what it acts on: the
 channel for Learn and Next, the nugget and the reaction for Like and Dislike.
@@ -69,8 +71,13 @@ def welcome_view(channels: list[KnowledgeChannel]) -> discord.ui.View:
 # --- Features 2, 5, 6 and 7: Learn, Next and /learn ---------------------------
 
 
+def learn_custom_id(channel_id: int) -> str:
+    """The custom ID of a Learn button for the channel, which LearnButton's template matches."""
+    return f"knowledge:learn:{channel_id}"
+
+
 class LearnButton(discord.ui.DynamicItem[discord.ui.Button], template=r"knowledge:learn:(?P<channel_id>[0-9]+)"):
-    """Shows the member the next nugget of one channel. The welcome card's Learn and each card's Next."""
+    """Shows the member the next nugget of one channel. The channel and welcome cards' Learn, and each card's Next."""
 
     def __init__(
         self,
@@ -81,7 +88,7 @@ class LearnButton(discord.ui.DynamicItem[discord.ui.Button], template=r"knowledg
     ) -> None:
         super().__init__(
             discord.ui.Button(
-                label=label, emoji=LEARN_EMOJI, style=style, custom_id=f"knowledge:learn:{channel_id}"
+                label=label, emoji=LEARN_EMOJI, style=style, custom_id=learn_custom_id(channel_id)
             )
         )
         self.channel_id = channel_id

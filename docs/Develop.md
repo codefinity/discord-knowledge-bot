@@ -76,7 +76,8 @@ To stop it, press **Ctrl+C** in the terminal, or **Shift+F5** in VS Code. Restar
 
 ## 4. Try it in Discord
 
-- In a knowledge channel, type `/learn`. The bot shows you a nugget with Like, Dislike and Next nugget buttons.
+- Open a knowledge channel. Its newest message is the bot's card, **Learn something new**. Click **Learn**, or type `/learn`: the bot shows you a nugget, only to you, with Like, Dislike and Next nugget buttons.
+- Post a message in the channel. The bot replies at once with the `/learn` hint, which disappears after 2 minutes. About 10 seconds after the last message, the card moves below them. You get the hint again in that channel only after 24 hours, or after the bot restarts.
 - To see the **welcome card**, a member has to join the server. Use a second Discord account:
   1. Right-click the server and choose **Invite People** to get an invite link.
   2. Join with the second account. The bot sends it the welcome card as a direct message.

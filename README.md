@@ -4,7 +4,9 @@ This Discord bot teaches members one nugget of knowledge at a time. Each nugget 
 
 ## How it works
 
-1. A member joins your server. The bot sends them a **welcome card** as a direct message, with a **Learn** button for each knowledge channel they can see.
+1. A member opens a knowledge channel. The bot's card, with a **Learn** button, is always the channel's newest message, so it's the first thing they see. New members also get a **welcome card** as a direct message, with a Learn button for each knowledge channel they can see.
+
+   When a member writes in a knowledge channel, the bot replies with a short card telling them they can use `/learn` there. It deletes itself after 2 minutes, and each member gets it at most once a day per channel.
 2. The member clicks **Learn**. The bot shows them a card with a nugget of knowledge from that channel.
 3. Under the nugget are **Like**, **Dislike** and **Next nugget** buttons. The bot records their reaction, and highlights it on the card. They can change their mind.
 4. **Next nugget** shows another nugget from the same channel. The bot records every nugget it shows each member and never shows them the same one again. When they've seen them all, it says so.
@@ -23,8 +25,9 @@ The bot runs a small REST API next to it. Callers prove who they are with their 
 
 ## Limitations
 
-- Discord has no event for a member opening a text channel, so the welcome card goes out when a member joins the **server**. Members who were already in the server use `/learn`.
-- A member who doesn't accept direct messages from server members doesn't get the welcome card. `/learn` still works for them.
+- Discord tells bots nothing when a member opens a text channel, and lets a bot show something to one member alone only after that member clicks a button or types a command. So the card in each knowledge channel is the same public message for everyone. The nuggets themselves are private.
+- When someone posts in a knowledge channel, the card moves below the new messages once nobody has posted for 10 seconds.
+- A member who doesn't accept direct messages from server members doesn't get the welcome card by direct message. The card in the channel and `/learn` still work for them.
 - A review is final: an approved nugget can't be withdrawn through the API, and a rejected one can't be approved later.
 - Nuggets come in the order they were submitted.
 
