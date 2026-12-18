@@ -20,7 +20,14 @@ from bot.core.domain.errors import DomainError, NuggetNotPending
 from bot.core.domain.nugget import NuggetStatus, Reaction
 from bot.core.ports.driving.queries.learning import KnowledgeChannel, NuggetCard
 
-CARD = NuggetCard(nugget_id=7, channel_id=1234567890123456789, title="Tuples", body="Immutable.", reaction=None)
+CARD = NuggetCard(
+    nugget_id=7,
+    channel_id=1234567890123456789,
+    title="Tuples",
+    body="Immutable.",
+    submitted_by=987654321098765432,
+    reaction=None,
+)
 
 
 def parse(button_class, custom_id):
@@ -74,11 +81,14 @@ def test_the_card_highlights_the_members_reaction_and_offers_the_next_nugget(rea
     assert (next_nugget.custom_id, next_nugget.item.label) == (f"knowledge:learn:{CARD.channel_id}", "Next nugget")
 
 
-def test_the_card_shows_the_nugget_and_its_channel():
+def test_the_card_shows_the_nugget_its_channel_and_who_contributed_it():
     embed = nugget_embed(CARD)
 
     assert (embed.title, embed.description) == ("Tuples", "Immutable.")
-    assert embed.fields[0].value == f"<#{CARD.channel_id}>"
+    assert [(field.name, field.value) for field in embed.fields] == [
+        ("Channel", f"<#{CARD.channel_id}>"),
+        ("Contributed by", "<@987654321098765432>"),
+    ]
     assert "Like or Dislike" in embed.footer.text
 
 

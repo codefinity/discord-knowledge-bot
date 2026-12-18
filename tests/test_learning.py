@@ -203,7 +203,12 @@ def test_the_card_shows_the_nugget_and_the_members_reaction(platform, store):
     show_next(platform, store)
 
     assert get_card(store, nugget_id) == NuggetCard(
-        nugget_id=nugget_id, channel_id=CHANNEL_ID, title="Tuples", body="They are immutable.", reaction=None
+        nugget_id=nugget_id,
+        channel_id=CHANNEL_ID,
+        title="Tuples",
+        body="They are immutable.",
+        submitted_by=OTHER_MEMBER_ID,
+        reaction=None,
     )
     react(store, nugget_id, Reaction.LIKE)
     assert get_card(store, nugget_id).reaction is Reaction.LIKE

@@ -159,6 +159,7 @@ class FakeStore(NuggetRepository, NuggetViews, NuggetReactions, NuggetReader):
             channel_id=nugget.channel_id,
             title=nugget.title,
             body=nugget.body,
+            submitted_by=nugget.submitted_by,
             reaction=self.reactions.get((user_id, nugget_id)),
         )
 

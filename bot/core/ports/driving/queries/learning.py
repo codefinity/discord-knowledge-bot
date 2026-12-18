@@ -27,6 +27,8 @@ class NuggetCard:
     channel_id: int
     title: str
     body: str
+    submitted_by: int
+    """The Discord user ID of the member who contributed it."""
     reaction: Reaction | None
     """The member's own reaction, or None if they have not reacted yet."""
 

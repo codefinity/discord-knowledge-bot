@@ -7,7 +7,7 @@ This Discord bot teaches members one nugget of knowledge at a time. Each nugget 
 1. A member opens a knowledge channel. The bot's card, with a **Learn** button, is always the channel's newest message, so it's the first thing they see. New members also get a **welcome card** as a direct message, with a Learn button for each knowledge channel they can see.
 
    When a member writes in a knowledge channel, the bot replies with a short card telling them they can use `/learn` there. It deletes itself after 2 minutes, and each member gets it at most once a day per channel.
-2. The member clicks **Learn**. The bot shows them a card with a nugget of knowledge from that channel.
+2. The member clicks **Learn**. The bot shows them a card with a nugget of knowledge from that channel, and who contributed it.
 3. Under the nugget are **Like**, **Dislike** and **Next nugget** buttons. The bot records their reaction, and highlights it on the card. They can change their mind.
 4. **Next nugget** shows another nugget from the same channel. The bot records every nugget it shows each member and never shows them the same one again. When they've seen them all, it says so.
 5. In a knowledge channel, any member can type **`/learn`** to get a nugget from that channel. Only they see the reply. This works for members who joined before the bot, or who don't accept direct messages.

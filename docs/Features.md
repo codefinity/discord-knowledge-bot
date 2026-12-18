@@ -3,7 +3,7 @@
 ## The request
 
 1. When a user joins the channel, display a private message card asking the user to click on Learn.
-2. When the user clicks Learn, display a card with a nugget of knowledge.
+2. When the user clicks Learn, display a card with a nugget of knowledge. (You then asked for it to show who contributed the nugget, by their ID.)
 3. The user can click a like or dislike icon on the card.
 4. Record the user's like or dislike in the database.
 5. Record which nugget was shown, and never show the same nugget to that user again.
@@ -32,7 +32,9 @@ Discord has no event for a member opening or "joining" a text channel, and a bot
 
 ### 2. The nugget card
 
-Clicking **Learn** (or using `/learn`) shows a card with the nugget's title and text, the channel it is from, and three buttons: **Like**, **Dislike** and **Next nugget**. In a server the card is ephemeral; in a direct message it stays in the member's history. Next nugget works like Learn, for the same channel, and posts a new card.
+Clicking **Learn** (or using `/learn`) shows a card with the nugget's title and text, the channel it is from, who contributed it, and three buttons: **Like**, **Dislike** and **Next nugget**. In a server the card is ephemeral; in a direct message it stays in the member's history. Next nugget works like Learn, for the same channel, and posts a new card.
+
+**Contributed by** is a mention of the contributor's Discord user ID, `<@ID>`, which Discord shows as their name; it can be clicked to see their profile, and never notifies them. The nuggets added with the seed script name the bot itself, which recorded them. If the viewer's Discord app doesn't know the member (for example, they deleted their account), it can't show their name.
 
 ### 3 and 4. Like and dislike
 

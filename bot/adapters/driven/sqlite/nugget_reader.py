@@ -19,7 +19,7 @@ from bot.core.ports.driving.queries.learning import NuggetCard
 
 # A nugget the member has been shown (the JOIN on nugget_views), with their reaction if any.
 _CARD_SQL = """
-SELECT n.id, n.channel_id, n.title, n.body, r.reaction
+SELECT n.id, n.channel_id, n.title, n.body, n.submitted_by, r.reaction
 FROM nuggets AS n
 JOIN nugget_views AS v
     ON v.nugget_id = n.id AND v.user_id = :user_id
@@ -72,12 +72,13 @@ class SqliteNuggetReader(NuggetReader):
             row = await cursor.fetchone()
         if row is None:
             return None
-        nugget_id, channel_id, title, body, reaction = row
+        nugget_id, channel_id, title, body, submitted_by, reaction = row
         return NuggetCard(
             nugget_id=nugget_id,
             channel_id=channel_id,
             title=title,
             body=body,
+            submitted_by=submitted_by,
             reaction=Reaction(reaction) if reaction is not None else None,
         )
 

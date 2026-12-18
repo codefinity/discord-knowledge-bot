@@ -93,6 +93,7 @@ def test_get_card_shows_a_nugget_the_member_was_shown_with_their_reaction(tmp_pa
         channel_id=CHANNEL_ID,
         title="Tuples",
         body="They are immutable.\nLists are not.",
+        submitted_by=SUBMITTER_ID,
         reaction=None,
     )
     assert liked == replace(shown, reaction=Reaction.LIKE)  # their own reaction, not the other member's

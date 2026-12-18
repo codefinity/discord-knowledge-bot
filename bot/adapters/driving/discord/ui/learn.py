@@ -166,7 +166,11 @@ def all_seen_message(channel_id: int) -> str:
 
 
 def nugget_embed(card: NuggetCard) -> discord.Embed:
-    """The nugget, and the member's reaction to it if they have given one."""
+    """The nugget, who contributed it, and the member's reaction to it if they have given one.
+
+    The contributor is a mention of their user ID, which Discord shows as their name. A mention in an
+    embed never notifies anyone.
+    """
     match card.reaction:
         case Reaction.LIKE:
             colour, footer = discord.Colour.green(), "You liked this. You can change your mind."
@@ -176,6 +180,7 @@ def nugget_embed(card: NuggetCard) -> discord.Embed:
             colour, footer = discord.Colour.blurple(), "Was this useful? Tell us with Like or Dislike."
     embed = discord.Embed(title=card.title, description=card.body, colour=colour)
     embed.add_field(name="Channel", value=f"<#{card.channel_id}>")
+    embed.add_field(name="Contributed by", value=f"<@{card.submitted_by}>")
     embed.set_footer(text=footer)
     return embed
 
